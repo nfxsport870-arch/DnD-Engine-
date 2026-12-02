@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <title>DnD Text RPG</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-base: #212121;
+      --bg-surface: #171717;
+      --bg-elevated: #2f2f2f;
+      --bg-hover: #3a3a3a;
+      --border-color: #3d3d3d;
+      --text-primary: #ececec;
+      --text-secondary: #9b9b9b;
+      --accent-green: #6ee7b7;
+      --accent-red: #fca5a5;
+      --accent-amber: #fcd34d;
+      --accent-blue: #93c5fd;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    .app-container { display: flex; height: 100dvh; width: 100vw; position: relative; overflow: hidden; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 900; }
+    .sidebar-overlay.active { display: block; }
+
+    .sidebar {
+      width: 260px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 1000;
+      transition: transform 0.25s ease;
+    }
+    .sidebar-header {
+      height: 56px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .brand-title { font-weight: 700; font-size: 1.05rem; color: #fff; }
+    .btn-close-sidebar {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      padding: 6px;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+    .sidebar-nav { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 12px 14px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+    }
+    .nav-item.active { background: var(--bg-elevated); border-color: var(--border-color); color: #fff; }
+    .sidebar-footer { padding: 14px 18px; border-top: 1px solid var(--border-color); font-size: 0.78rem; color: var(--text-secondary); }
+
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-base);
+    }
+    .top-bar {
+      height: 56px;
+      padding: 0 14px;
+      background: var(--bg-base);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .btn-menu { display: none; background: none; border: none; color: var(--text-primary); padding: 8px; margin-left: -6px; cursor: pointer; font-size: 1.2rem; }
+    .page-title { font-size: 1rem; font-weight: 600; color: #fff; white-space: nowrap; }
+    .active-api-badge {
+      margin-left: auto;
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      white-space: nowrap;
+      max-width: 56%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .active-api-badge.is-limit { border-style: dashed; color: var(--accent-red); }
+
+    .view-section { display: none; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; position: relative; }
+    .view-section.active { display: flex; }
+
+    /* PLAYGROUND CHAT */
+    .chat-messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+    .empty-chat-card {
+      margin: auto;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-color);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+    }
+    .empty-chat-title { font-size: 1rem; font-weight: 700; color: #fff; }
+    .empty-chat-tips { text-align: left; display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; }
+
+    .message {
+      max-width: 88%;
+      padding: 11px 14px;
+      border-radius: 16px;
+      word-wrap: break-word;
+      font-size: 0.94rem;
+    }
+    .msg-body { white-space: pre-wrap; word-break: break-word; }
+    .message.dm { align-self: flex-start; background: #181818; border: 1px solid var(--border-color); border-bottom-left-radius: 4px; }
+    .message.dm.is-ooc { border-color: #4b5563; background: #1a1f29; }
+    .message.player { align-self: flex-end; background: var(--bg-elevated); border: 1px solid #4a4a4a; border-bottom-right-radius: 4px; }
+    .message.player.is-ooc { border-color: #60a5fa; background: rgba(59, 130, 246, 0.14); }
+    .message.companion {
+      align-self: flex-start;
+      background: linear-gradient(135deg, rgba(16,163,127,0.16), rgba(37,99,235,0.16));
+      border: 1px solid #2b8a78;
+      border-bottom-left-radius: 4px;
+    }
+    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 5px; }
+    .msg-sender-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .message-sender { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-secondary); }
+    .message.companion .message-sender { color: var(--accent-green); }
+    .message.player .message-sender { color: #d4d4d4; }
+    .mode-tag-ooc {
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(147, 197, 253, 0.18);
+      color: var(--accent-blue);
+      border: 1px solid rgba(147, 197, 253, 0.4);
+    }
+    .msg-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .btn-msg-act {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-msg-act:active { background: rgba(255,255,255,0.2); color: #fff; }
+    .btn-regen-dm { display: none; }
+    .btn-regen-dm.show { display: inline-block; }
+
+    .message.loading-bubble { color: var(--text-secondary); font-style: italic; animation: pulseText 1.2s infinite ease-in-out; }
+    @keyframes pulseText { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+    .message.system-dice {
+      align-self: center;
+      max-width: 92%;
+      background: var(--bg-surface);
+      border: 1px solid #fff;
+      color: #fff;
+      text-align: center;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 99px;
+    }
+    .dice-result { color: #111; background: #fff; padding: 2px 8px; border-radius: 6px; margin-left: 4px; }
+    .message.system-error, .message.system-error-ai {
+      align-self: center;
+      max-width: 94%;
+      background: var(--bg-surface);
+      border: 1px dashed #8e8e8e;
+      color: #e5e5e5;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+    .error-ai-title { display: block; font-size: 0.74rem; font-weight: 700; color: var(--accent-red); margin-bottom: 4px; }
+    .error-raw-mini { display: block; margin-top: 6px; font-family: monospace; font-size: 0.74rem; color: var(--text-secondary); word-break: break-word; }
+    .message.system-stat {
+      align-self: center;
+      max-width: 92%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      color: #d4d4d4;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 99px;
+      text-align: center;
+    }
+    .message.system-warn {
+      align-self: center;
+      max-width: 92%;
+      background: var(--bg-elevated);
+      border: 1px solid #7a7a7a;
+      color: var(--accent-amber);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+    .message.system-exp {
+      align-self: center;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      opacity: 0.75;
+      font-size: 0.78rem;
+      font-style: italic;
+      padding: 2px 10px;
+      text-align: center;
+    }
+    .message.system-levelup {
+      align-self: center;
+      max-width: 94%;
+      background: var(--bg-surface);
+      border: 1.5px solid #fff;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .input-container { padding: 10px 12px; background: var(--bg-base); border-top: 1px solid var(--border-color); position: relative; flex-shrink: 0; }
+    .plus-menu {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 6px;
+      min-width: 245px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      z-index: 50;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .plus-menu.open { display: flex; }
+    .plus-menu-item {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      padding: 10px 12px;
+      border-radius: 8px;
+      text-align: left;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .plus-menu-item:active { background: rgba(255,255,255,0.08); }
+    .plus-menu-item.danger { color: var(--accent-red); border-top: 1px solid var(--border-color); margin-top: 2px; padding-top: 10px; }
+
+    .edit-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(147, 197, 253, 0.14);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      color: var(--accent-blue);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .edit-banner.active { display: flex; }
+    .btn-cancel-edit {
+      background: rgba(255,255,255,0.12);
+      border: none;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mode-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: nowrap; overflow-x: auto; }
+    .mode-btn {
+      padding: 5px 11px;
+      border-radius: 99px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mode-btn.active { background: #fff; border-color: #fff; color: #111; }
+    .btn-quick-undo {
+      margin-left: auto;
+      padding: 5px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-quick-undo:disabled { opacity: 0.35; cursor: default; }
+
+    .attachment-area { display: none; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .attachment-area.has-items { display: flex; }
+    .attach-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid #fff;
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+    .attach-remove { background: #4a4a4a; border: none; color: #fff; width: 18px; height: 18px; border-radius: 50%; font-size: 0.72rem; cursor: pointer; }
+
+    .input-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 6px;
+    }
+    .btn-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 1.1rem;
+    }
+    .btn-plus { background: #3f3f3f; color: var(--text-primary); transition: transform 0.2s ease; }
+    .btn-plus.active { background: #fff; color: #111; transform: rotate(45deg); }
+    .chat-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      padding: 8px 4px;
+      max-height: 120px;
+      resize: none;
+      outline: none;
+    }
+    .chat-input::placeholder { color: var(--text-secondary); }
+    .btn-send { background: #fff; color: #111; }
+    .btn-send:disabled { opacity: 0.4; }
+
+    /* VIEW KARAKTER, LOG, & API */
+    .char-container {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .char-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .char-card-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+    .char-hero { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .char-class-name { font-size: 1.12rem; font-weight: 700; color: #fff; word-break: break-word; }
+    .char-level-badge {
+      background: #fff;
+      color: #111;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 99px;
+      flex-shrink: 0;
+    }
+    .hp-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .hp-value { font-size: 0.88rem; font-weight: 700; color: #fff; }
+    .exp-bar-track, .hp-bar-track {
+      width: 100%;
+      height: 9px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .exp-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8e8e8e, #ffffff); transition: width 0.3s ease; }
+    .hp-bar-fill { height: 100%; width: 100%; background: #ffffff; transition: width 0.3s ease; }
+
+    .char-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .gold-value { font-size: 1.18rem; font-weight: 700; color: #fff; }
+    .location-value { font-size: 0.94rem; font-weight: 600; color: var(--text-primary); word-break: break-word; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .stat-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .stat-label { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.5px; }
+    .stat-val { font-size: 1.1rem; font-weight: 700; color: #fff; }
+
+    .skills-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .skill-chip {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 99px;
+    }
+
+    .editor-textarea {
+      width: 100%;
+      min-height: 86px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      padding: 10px 12px;
+      resize: vertical;
+      outline: none;
+    }
+    .editor-textarea:focus, .form-control:focus { border-color: #8e8e8e; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: none;
+      background: #fff;
+      color: #111;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:active { opacity: 0.85; }
+    .btn-storyteller {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-elevated);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-storyteller:active { background: var(--bg-hover); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-row > * { flex: 1; min-width: 120px; }
+    .editor-status, .api-status { font-size: 0.82rem; color: var(--text-secondary); min-height: 16px; }
+
+    .setting-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .setting-toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #fff; flex-shrink: 0; }
+    .setting-sub { display: block; font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+
+    .party-list { display: flex; flex-direction: column; gap: 8px; }
+    .party-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .party-card.is-resting { opacity: 0.62; border-style: dashed; }
+    .party-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .party-name { font-size: 0.94rem; font-weight: 700; color: #fff; }
+    .party-meta { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; }
+
+    .inv-add-row { display: flex; gap: 8px; }
+    .inv-add-row .form-control { flex: 1; min-width: 0; padding: 8px 11px; }
+    .inv-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .inv-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .inv-item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .plot-text { font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5; white-space: pre-wrap; }
+
+    /* LOG & API LIST */
+    .api-list-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-reset-limit {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .log-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .log-stats-bar { font-size: 0.78rem; color: var(--text-secondary); }
+    .log-list { display: flex; flex-direction: column; gap: 10px; }
+    .log-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-left: 3px solid #6b7280;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .log-item.lvl-ERROR { border-left-color: var(--accent-red); }
+    .log-item.lvl-WARN { border-left-color: var(--accent-amber); }
+    .log-item.lvl-SUCCESS { border-left-color: var(--accent-green); }
+    .log-item.lvl-INFO { border-left-color: var(--accent-blue); }
+    .log-item.lvl-STATE { border-left-color: #d4d4d4; }
+    .log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .log-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: #fff;
+    }
+    .lvl-ERROR .log-badge { color: var(--accent-red); }
+    .lvl-WARN .log-badge { color: var(--accent-amber); }
+    .lvl-SUCCESS .log-badge { color: var(--accent-green); }
+    .lvl-INFO .log-badge { color: var(--accent-blue); }
+    .log-time { font-size: 0.74rem; font-weight: 600; color: var(--text-secondary); }
+    .log-raw { font-size: 0.79rem; font-family: monospace; color: #d4d4d4; word-break: break-word; }
+    .lvl-ERROR .log-raw { color: var(--accent-red); }
+    .log-translated { font-size: 0.85rem; color: var(--text-primary); line-height: 1.45; white-space: pre-wrap; }
+
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-label { font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
+    .form-control {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 10px 12px;
+      outline: none;
+    }
+    .key-input-wrap { display: flex; gap: 8px; align-items: center; }
+    .key-input-wrap .form-control { flex: 1; min-width: 0; }
+    .btn-toggle-key {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .api-role-summary { display: flex; flex-wrap: wrap; gap: 6px; }
+    .role-sum-pill {
+      font-size: 0.74rem;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+    .role-sum-pill.ok { color: var(--accent-green); border-color: #2b8a78; }
+
+    .api-list { display: flex; flex-direction: column; gap: 10px; }
+    .api-item-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .api-item-card.is-active { border-color: #fff; }
+    .api-item-card.is-limit { border-style: dashed; opacity: 0.86; }
+    .api-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .role-tag {
+      display: inline-block;
+      background: #fff;
+      color: #111;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 6px;
+      text-transform: uppercase;
+    }
+    .api-item-title { font-size: 0.92rem; font-weight: 700; color: #fff; }
+    .api-status-pill { font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--border-color); }
+    .pill-using { background: #fff; color: #111; border-color: #fff; }
+    .pill-ready { background: var(--bg-surface); color: #d4d4d4; }
+    .pill-limit { background: var(--bg-surface); color: var(--accent-red); border-style: dashed; border-color: #8e8e8e; }
+    .api-item-meta { font-size: 0.8rem; color: var(--text-secondary); word-break: break-all; }
+    .api-item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-small {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-small.btn-delete { color: var(--accent-red); }
+
+    /* IN-APP MODAL */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 85dvh;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+    }
+    .modal-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-title { font-size: 0.98rem; font-weight: 700; color: #fff; }
+    .modal-close { background: none; border: none; color: var(--text-secondary); font-size: 1.15rem; cursor: pointer; padding: 2px 6px; }
+    .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem; }
+    .modal-footer { padding: 12px 16px; border-top: 1px solid var(--border-color); display: flex; gap: 8px; justify-content: flex-end; }
+    .preset-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .preset-chip {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    /* PAKSA MODE MOBILE */
+    @media (max-width: 1200px) {
+      .sidebar { position: fixed !important; top: 0; left: 0; bottom: 0; transform: translateX(-100%); z-index: 1000; width: 260px; }
+      .sidebar.open { transform: translateX(0) !important; }
+      .btn-menu { display: flex !important; align-items: center; justify-content: center; }
+      .btn-close-sidebar { display: flex !important; align-items: center; justify-content: center; }
+      .message { max-width: 91% !important; }
+    }
+    /* POLISH */
+    .message.dm { border-left: 3px solid var(--accent-amber); }
+    .message.dm.is-ooc { border-left-color: var(--accent-blue); }
+    .message.companion { border-left: 3px solid var(--accent-green); }
+    .message.system-dice { border-color: var(--accent-amber); }
+    .dice-result { display: inline-block; min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
+    .message.system-levelup { border-color: var(--accent-amber); color: var(--accent-amber); box-shadow: 0 0 0 3px rgba(252,211,77,0.16); }
+    .dice-bar .mode-btn { min-width: 44px; text-align: center; }
+    .dice-bar .log-time { align-self: center; flex-shrink: 0; }
+    .modal-footer .btn-primary { width: auto; padding: 9px 18px; }
+    .btn-primary:disabled, .btn-small:disabled, .btn-storyteller:disabled { opacity: 0.45; cursor: default; }
+    :focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+    .chat-input:focus-visible { outline: none; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  .skill-chip,.inv-item>span:first-child{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+    .hold-hint{font-size:.72rem;color:var(--text-secondary);margin:-2px 0 8px}
+    .info-desc{white-space:pre-wrap;color:#d4d4d4;font-size:.9rem}
+    .note-row{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--border-color);font-size:.88rem}
+    .note-row span{flex:1;word-break:break-word}
+    .chat-more{align-self:center;flex-shrink:0}
+  .skill-chip.locked{opacity:.45;border-style:dashed;cursor:default;margin-right:6px}
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-title"><span>DnD Engine</span></div>
+        <button id="btnCloseSidebar" class="btn-close-sidebar" type="button" aria-label="Tutup Menu">✕</button>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" type="button" data-target="playground" data-title="Playground">💬 Playground</button>
+        <button class="nav-item" type="button" data-target="karakter" data-title="Karakter">👤 Karakter</button>
+        <button class="nav-item" type="button" data-target="log" data-title="Log Sistem">📄 Log</button>
+        <button class="nav-item" type="button" data-target="api" data-title="Pengaturan API">🔑 API</button>
+      </nav>
+      <div class="sidebar-footer">DnD Engine v3 (Monokrom)</div>
+    </aside>
+
+    <main class="main-area">
+      <header class="top-bar">
+        <button id="btnOpenSidebar" class="btn-menu" type="button" aria-label="Buka Menu">☰</button>
+        <h1 id="pageTitle" class="page-title">Playground</h1>
+        <div id="activeApiBadge" class="active-api-badge" title="Buka pengaturan API">DM: Belum ada API</div>
+      </header>
+
+      <!-- VIEW PLAYGROUND -->
+      <section id="view-playground" class="view-section active">
+        <div id="chatMessages" class="chat-messages"></div>
+        <div class="input-container">
+          <div id="plusMenu" class="plus-menu">
+            <button id="btnMenuAttachGold" class="plus-menu-item" type="button">💰 Lampirkan Koin</button>
+            <button id="btnMenuAttachItem" class="plus-menu-item" type="button">🎒 Lampirkan Item dari Tas</button>
+            <button id="btnMenuSkills" class="plus-menu-item" type="button">📚 Skill &amp; Progres</button>
+            <button id="btnMenuPlot" class="plus-menu-item" type="button">🎭 Buat Kerangka Dunia (Storyteller)</button>
+            <button id="btnMenuInv" class="plus-menu-item" type="button">👤 Cek Tas &amp; Status</button>
+            <button id="btnMenuClearChat" class="plus-menu-item" type="button">🧹 Bersihkan Chat Saja</button>
+            <button id="btnMenuResetWorld" class="plus-menu-item danger" type="button">🗑️ Reset Dunia &amp; Progres</button>
+          </div>
+
+          <div id="editBanner" class="edit-banner">
+            <span>✏️ Mode Edit: ubah pesanmu lalu tekan Kirim</span>
+            <button id="editBannerCancel" type="button" class="btn-cancel-edit">Batal</button>
+          </div>
+
+          <div class="mode-bar">
+            <button class="mode-btn active" type="button" data-mode="aksi">Aksi</button>
+            <button class="mode-btn" type="button" data-mode="ngobrol">Ngobrol</button>
+            <button class="mode-btn" type="button" data-mode="tanya">Tanya DM</button>
+            <select id="dmLenSel" class="btn-reset-limit" aria-label="Panjang teks DM"><option value="xs">📏 Sangat singkat</option><option value="s">📏 Singkat</option><option value="m">📏 Sedang</option><option value="l">📏 Panjang</option></select><select id="xpRateSel" class="btn-reset-limit" aria-label="Pengali EXP"><option value="0.5">✨ EXP ×0,5</option><option value="1">✨ EXP ×1</option><option value="2">✨ EXP ×2</option></select>
+            <button id="btnQuickUndo" class="btn-quick-undo" type="button" disabled>↩️ Undo</button>
+          </div>
+
+          <div id="attachmentArea" class="attachment-area"></div>
+
+          <div class="input-bar">
+            <button id="btnPlus" class="btn-icon btn-plus" type="button" aria-label="Menu">+</button>
+            <textarea id="chatInput" class="chat-input" rows="1" placeholder="Ketik aksimu di sini..."></textarea>
+            <button id="btnSend" class="btn-icon btn-send" type="button" aria-label="Kirim">➤</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW KARAKTER -->
+      <section id="view-karakter" class="view-section">
+        <div class="char-container">
+          <div class="char-card">
+            <div class="char-hero">
+              <div><span class="char-card-label" style="margin-bottom:2px;">Kelas Karakter</span><div id="charClassText" class="char-class-name">Peasant</div></div>
+              <span id="charLevelBadge" class="char-level-badge">Lv. 1</span>
+            </div>
+            <div class="hp-header" style="margin-bottom:2px;">
+              <span class="char-card-label" style="margin:0;">EXP</span>
+              <span id="charExpText" style="font-size:0.84rem;font-weight:600;color:#d4d4d4;">0 / 300</span>
+            </div>
+            <div class="exp-bar-track"><div id="charExpBar" class="exp-bar-fill"></div></div>
+          </div>
+
+          <div class="char-card">
+            <div class="hp-header"><span class="char-card-label" style="margin:0;">Nyawa (HP)</span><span id="charHpText" class="hp-value">100 / 100</span></div>
+            <div class="hp-bar-track"><div id="charHpBar" class="hp-bar-fill"></div></div>
+            <div class="btn-row">
+              <button id="btnQuickHeal" type="button" class="btn-small">⛺ Istirahat (Full HP)</button>
+              <button id="btnEditManualChar" type="button" class="btn-small">✏️ Edit Stat/Gold/Lokasi</button>
+            </div>
+          </div>
+
+          <div class="char-grid">
+            <div class="char-card"><span class="char-card-label">Gold</span><div id="charGold" class="gold-value">50</div></div>
+            <div class="char-card"><span class="char-card-label">Lokasi</span><div id="charLocation" class="location-value">-</div></div>
+          </div>
+
+          <div class="char-card">
+            <span class="char-card-label">Atribut Utama (DnD Stats)</span>
+            <div class="stats-grid">
+              <div class="stat-box"><span class="stat-label">STR</span><span id="statStr" class="stat-val">10</span></div>
+              <div class="stat-box"><span class="stat-label">DEX</span><span id="statDex" class="stat-val">10</span></div>
+              <div class="stat-box"><span class="stat-label">CON</span><span id="statCon" class="stat-val">10</span></div>
+              <div class="stat-box"><span class="stat-label">INT</span><span id="statInt" class="stat-val">10</span></div>
+              <div class="stat-box"><span class="stat-label">WIS</span><span id="statWis" class="stat-val">10</span></div>
+              <div class="stat-box"><span class="stat-label">CHA</span><span id="statCha" class="stat-val">10</span></div>
+            </div>
+          </div>
+
+          <div class="char-card"><span class="char-card-label">Keahlian (Skills)</span><div class="hold-hint">Tahan skill untuk melihat kegunaannya</div><div id="charSkills" class="skills-list"></div></div>
+
+          <div class="char-card">
+            <span class="char-card-label">AI Editor Karakter</span>
+            <textarea id="charEditorInput" class="editor-textarea" placeholder="Deskripsikan karaktermu..."></textarea>
+            <label class="setting-toggle-row"><span>Ganti isi tas sesuai kelas<span class="setting-sub">Item awal disesuaikan dengan kelas barumu</span></span><input id="toggleEditorGear" type="checkbox" checked /></label>
+            <button id="btnAiCharEditor" class="btn-primary" type="button">✨ Buat/Edit Karakter via AI</button>
+            <div id="charEditorStatus" class="editor-status"></div>
+          </div>
+
+          <div class="char-card">
+            <span class="char-card-label">Rekan Setim (Party)</span>
+            <label class="setting-toggle-row">
+              <span>Rekan otomatis beraksi di mode Aksi<span class="setting-sub">Rekan selalu diam di mode Tanya DM</span></span>
+              <input id="toggleCompanionAuto" type="checkbox" checked />
+            </label>
+            <label class="setting-toggle-row">
+              <span>Rekan ikut berkomentar di mode Ngobrol<span class="setting-sub">Aktifkan jika ingin rekan ikut nimbrung dialog</span></span>
+              <input id="toggleCompanionInTalk" type="checkbox" />
+            </label>
+            <div id="partyListContainer" class="party-list"></div>
+            <button id="btnRecruitCompanion" class="btn-storyteller" type="button">🤝 Rekrut Rekan (AI)</button>
+            <div id="partyStatusMsg" class="editor-status"></div>
+          </div>
+
+          <div class="char-card">
+            <span class="char-card-label">Inventori</span>
+            <div class="inv-add-row">
+              <input id="newItemInput" type="text" class="form-control" placeholder="Tambah item manual..." />
+              <button id="btnAddItemManual" type="button" class="btn-toggle-key">+ Tambah</button>
+            </div>
+            <div class="hold-hint">Tahan item untuk melihat kegunaannya</div>
+            <ul id="charInventory" class="inv-list"></ul>
+            <button id="btnRegenGear" type="button" class="btn-storyteller">🎒 Isi ulang tas sesuai kelas</button>
+          </div>
+
+          <div class="char-card">
+            <span class="char-card-label">Catatan untuk DM</span>
+            <textarea id="dmNoteInput" class="editor-textarea" maxlength="300" placeholder="Contoh: jangan deskripsikan cuaca atau dekorasi, langsung ke kejadian dan pilihan."></textarea>
+          </div>
+
+          <div class="char-card">
+            <span class="char-card-label">Jurnal (Misi &amp; Catatan Penting)</span>
+            <div class="hold-hint">DM mencatat misi dan fakta penting di sini agar tidak lupa. Kamu juga bisa menambah sendiri.</div>
+            <div class="inv-add-row"><input id="newNoteInput" type="text" class="form-control" placeholder="Tambah catatan..." /><button id="btnAddNote" type="button" class="btn-toggle-key">+ Tambah</button></div>
+            <div id="noteList"></div>
+          </div>
+
+          <div class="char-card">
+            <span class="char-card-label">Kerangka Dunia (Rahasia)</span>
+            <p id="charPlotText" class="plot-text">Belum ada kerangka dunia rahasia.</p>
+            <button id="btnStorytellerChar" class="btn-storyteller" type="button">🎭 Buat Kerangka Dunia (Storyteller)</button>
+          </div>
+
+          <div class="char-card">
+            <span class="char-card-label">Backup &amp; Restore Data Save</span>
+            <div class="btn-row">
+              <button id="btnExportSave" type="button" class="btn-storyteller">📤 Export Save (Salin JSON)</button>
+              <button id="btnImportSave" type="button" class="btn-storyteller">📥 Import Save (Tempel JSON)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW LOG -->
+      <section id="view-log" class="view-section">
+        <div class="char-container">
+          <div class="char-card">
+            <div class="api-list-header">
+              <span class="char-card-label" style="margin:0;">Log Sistem &amp; Respon AI</span>
+              <div class="log-controls">
+                <select id="logFilter" class="btn-reset-limit" aria-label="Filter Log">
+                  <option value="ALL">Semua Log</option>
+                  <option value="ERRWARN">Error &amp; Peringatan</option>
+                  <option value="AI">Respon &amp; Request AI</option>
+                  <option value="STATE">Perubahan Stat &amp; Undo</option>
+                </select>
+                <button id="btnCopyLogs" type="button" class="btn-reset-limit">📋 Salin</button>
+                <button id="btnClearLogs" type="button" class="btn-reset-limit">🗑️ Bersihkan</button>
+              </div>
+            </div>
+            <div id="logStatsBar" class="log-stats-bar">0 catatan</div>
+            <div id="logListContainer" class="log-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW API -->
+      <section id="view-api" class="view-section">
+        <div class="char-container">
+          <div class="char-card">
+            <span class="char-card-label">Perilaku Cadangan Role</span>
+            <label class="setting-toggle-row">
+              <span>Izinkan Role lain meminjam API DM<span class="setting-sub">Jika mati, Companion/Editor/Storyteller hanya jalan jika punya API sendiri</span></span>
+              <input id="toggleBorrowDmApi" type="checkbox" />
+            </label>
+          </div>
+
+          <div class="char-card">
+            <span class="char-card-label">Tambah API Key Baru</span>
+            <div class="form-group">
+              <label class="form-label" for="apiRole">Role (Jobdesk AI)</label>
+              <select id="apiRole" class="form-control">
+                <option value="DM">DM (Dungeon Master)</option>
+                <option value="Companion">Companion (Rekan Setim)</option>
+                <option value="Editor">Editor (Karakter &amp; Rekan)</option>
+                <option value="Storyteller">Storyteller (Pembuat Cerita)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="apiProvider">Provider AI</label>
+              <select id="apiProvider" class="form-control">
+                <option value="gemini">Google Gemini</option>
+                <option value="groq">Groq</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="openai">OpenAI (GPT)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="apiModel">Pilih Nama Model</label>
+              <select id="apiModel" class="form-control"></select>
+            </div>
+            <div id="apiCustomModelWrap" class="form-group" style="display:none;">
+              <label class="form-label" for="apiCustomModel">Nama Model Custom</label>
+              <input id="apiCustomModel" type="text" class="form-control" placeholder="Contoh: gemini-3.8-flash" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="apiTemp">Temperature (Kreativitas AI: 0.0 - 1.5)</label>
+              <input id="apiTemp" type="text" inputmode="decimal" value="0.7" class="form-control" placeholder="0.7" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="apiKeyInput">API Key</label>
+              <div class="key-input-wrap">
+                <input id="apiKeyInput" type="password" class="form-control" placeholder="Tempel API Key di sini..." />
+                <button id="btnToggleKey" type="button" class="btn-toggle-key">Lihat</button>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button id="btnTestNewApi" type="button" class="btn-storyteller">🧪 Tes Koneksi Key</button>
+              <button id="btnAddApi" type="button" class="btn-primary">+ Tambah ke Daftar</button>
+            </div>
+            <div id="apiStatusMsg" class="api-status"></div>
+          </div>
+
+          <div class="char-card">
+            <div class="api-list-header">
+              <span class="char-card-label" style="margin:0;">Daftar API Key</span>
+              <button id="btnResetLimits" type="button" class="btn-reset-limit">Reset Semua Limit</button>
+            </div>
+            <div id="apiRoleSummary" class="api-role-summary"></div>
+            <div id="apiListContainer" class="api-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL IN-APP -->
+  <div id="appModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div id="modalTitle" class="modal-title">Judul</div>
+        <button id="btnModalClose" type="button" class="modal-close" aria-label="Tutup">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const mk = (tag, cls, txt) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (txt !== undefined) e.textContent = txt;
+      return e;
+    };
+    const uid = () => Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+
+    const KEYS = {
+      state: 'dnd_rpg_gamestate',
+      apis: 'dnd_rpg_apilist_v1',
+      activeByRole: 'dnd_rpg_active_roles_v1',
+      logs: 'dnd_rpg_logs_v1',
+      uiMsgs: 'dnd_rpg_chat_ui_v2',
+      storyHist: 'dnd_rpg_chat_hist_v2',
+      oocHist: 'dnd_rpg_ooc_hist_v2',
+      snapshots: 'dnd_rpg_snapshots_v2',
+      settings: 'dnd_rpg_settings_v2'
+    };
+
+    const MODEL_OPTIONS = {
+      gemini: [
+        { id: 'gemini-3.1-flash-lite', label: 'gemini-3.1-flash-lite (Cepat & Hemat)' },
+        { id: 'gemini-3.5-flash-lite', label: 'gemini-3.5-flash-lite (Stabil & Ringan)' },
+        { id: 'gemini-3.8-flash', label: 'gemini-3.8-flash (DM / Kreatif)' },
+        { id: 'gemini-3.1-pro', label: 'gemini-3.1-pro (Kompleks)' },
+        { id: 'gemini-4-hydrogen', label: 'gemini-4-hydrogen (Cepat v4)' },
+        { id: 'gemini-4-carbon', label: 'gemini-4-carbon (Flagship v4)' },
+        { id: '__custom__', label: '✏️ Ketik Nama Model Custom...' }
+      ],
+      groq: [
+        { id: 'openai/gpt-oss-120b', label: 'openai/gpt-oss-120b' },
+        { id: 'openai/gpt-oss-20b', label: 'openai/gpt-oss-20b' },
+        { id: 'llama-3.3-70b-versatile', label: 'llama-3.3-70b-versatile' },
+        { id: 'llama-3.1-8b-instant', label: 'llama-3.1-8b-instant' },
+        { id: '__custom__', label: '✏️ Ketik Nama Model Custom...' }
+      ],
+      deepseek: [
+        { id: 'deepseek-chat', label: 'deepseek-chat' },
+        { id: 'deepseek-reasoner', label: 'deepseek-reasoner' },
+        { id: '__custom__', label: '✏️ Ketik Nama Model Custom...' }
+      ],
+      openai: [
+        { id: 'gpt-4o-mini', label: 'gpt-4o-mini' },
+        { id: 'gpt-4o', label: 'gpt-4o' },
+        { id: 'gpt-4.1-mini', label: 'gpt-4.1-mini' },
+        { id: '__custom__', label: '✏️ Ketik Nama Model Custom...' }
+      ]
+    };
+
+    const DEFAULT_MODELS = {
+      gemini: 'gemini-3.1-flash-lite',
+      groq: 'openai/gpt-oss-120b',
+      deepseek: 'deepseek-chat',
+      openai: 'gpt-4o-mini'
+    };
+
+    const PROVIDER_NAMES = { deepseek: 'DeepSeek', gemini: 'Gemini', groq: 'Groq', openai: 'OpenAI' };
+    const OPENAI_ENDPOINTS = {
+      openai: 'https://api.openai.com/v1/chat/completions',
+      groq: 'https://api.groq.com/openai/v1/chat/completions',
+      deepseek: 'https://api.deepseek.com/chat/completions'
+    };
+
+    let gameState = {
+      hp: 100, maxHp: 100, gold: 50, location: 'Belum Ditentukan',
+      inventory: ['Garpu Tani', 'Ramuan Kecil'], plot: '', info: {}, notes: [],
+      level: 1, exp: 0, expNext: 300, class: 'Peasant',
+      stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+      skills: ['Basic Attack'], party: [], tree: []
+    };
+
+    let settings = {
+      companionAuto: true,
+      companionInTalk: false,
+      allowBorrowDmApi: false,
+      dmLen: 's',
+      xpRate: 1,
+      dmNote: ''
+    };
+
+    let apiList = [];
+    let activeByRole = {};
+    let systemLogs = [];
+    let uiMessages = [];
+    let chatHistory = [];
+    let oocHistory = [];
+    let turnSnapshots = [];
+
+    let currentMode = 'aksi';
+    let attachedGold = 0;
+    let attachedItems = [];
+    let attachedSkill = '';
+    let editingTurnId = null;
+    let isProcessing = false;
+
+    const safeSet = (k, v) => {
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.error('Storage error:', e); }
+    };
+    const saveState = () => safeSet(KEYS.state, gameState);
+    const saveLogs = () => safeSet(KEYS.logs, systemLogs);
+    const saveSettings = () => safeSet(KEYS.settings, settings);
+    const saveApiStore = () => { safeSet(KEYS.apis, apiList); safeSet(KEYS.activeByRole, activeByRole); };
+    const saveConversation = () => {
+      safeSet(KEYS.uiMsgs, uiMessages.slice(-200));
+      safeSet(KEYS.storyHist, chatHistory);
+      safeSet(KEYS.oocHist, oocHistory);
+      safeSet(KEYS.snapshots, turnSnapshots.slice(-40));
+    };
+
+    function loadAllData() {
+      try {
+        const p = JSON.parse(localStorage.getItem(KEYS.state) || 'null');
+        if (p) {
+          gameState = {
+            ...gameState, ...p,
+            stats: { ...gameState.stats, ...(p.stats || {}) },
+            skills: Array.isArray(p.skills) && p.skills.length ? p.skills : gameState.skills,
+            inventory: Array.isArray(p.inventory) ? p.inventory : gameState.inventory,
+            party: Array.isArray(p.party) ? p.party.map((m) => ({ active: true, ...m })) : []
+          };
+        }
+      } catch {}
+      try {
+        const s = JSON.parse(localStorage.getItem(KEYS.settings) || 'null');
+        if (s) settings = { ...settings, ...s };
+      } catch {}
+      try {
+        const rawLogs = JSON.parse(localStorage.getItem(KEYS.logs) || '[]');
+        if (Array.isArray(rawLogs)) {
+          systemLogs = rawLogs.map((l) => ({
+            time: l.time || '-',
+            level: l.level || 'ERROR',
+            source: l.source || 'Sistem',
+            raw: l.raw || '',
+            translated: l.translated || ''
+          }));
+        }
+      } catch {}
+      try {
+        const list = JSON.parse(localStorage.getItem(KEYS.apis) || '[]');
+        if (Array.isArray(list)) apiList = list.map((a) => ({ ...a, role: a.role || 'DM', status: a.status || 'active' }));
+        activeByRole = JSON.parse(localStorage.getItem(KEYS.activeByRole) || '{}') || {};
+      } catch {}
+      try {
+        const u = JSON.parse(localStorage.getItem(KEYS.uiMsgs) || '[]');
+        if (Array.isArray(u)) uiMessages = u;
+        const h = JSON.parse(localStorage.getItem(KEYS.storyHist) || '[]');
+        if (Array.isArray(h)) chatHistory = h;
+        const o = JSON.parse(localStorage.getItem(KEYS.oocHist) || '[]');
+        if (Array.isArray(o)) oocHistory = o;
+        const sn = JSON.parse(localStorage.getItem(KEYS.snapshots) || '[]');
+        if (Array.isArray(sn)) turnSnapshots = sn;
+      } catch {}
+    }
+
+    function addLog(level, source, raw, translated = '') {
+      systemLogs.unshift({
+        time: new Date().toLocaleTimeString('id-ID'),
+        level,
+        source,
+        raw: String(raw || ''),
+        translated: String(translated || '')
+      });
+      if (systemLogs.length > 200) systemLogs.length = 200;
+      saveLogs();
+      renderErrorLogs();
+    }
+
+    /* MODAL SYSTEM */
+    let modalKeyHandler = null;
+    function closeModal() {
+      $('appModal').classList.remove('open');
+      $('modalBody').innerHTML = '';
+      $('modalFooter').innerHTML = '';
+      if (modalKeyHandler) {
+        document.removeEventListener('keydown', modalKeyHandler);
+        modalKeyHandler = null;
+      }
+    }
+    function openModal({ title, buildBody, buttons = [] }) {
+      $('modalTitle').textContent = title;
+      $('modalBody').innerHTML = '';
+      $('modalFooter').innerHTML = '';
+      buildBody($('modalBody'));
+      buttons.forEach((b) => {
+        const btn = mk('button', b.cls || 'btn-small', b.label);
+        btn.type = 'button';
+        btn.onclick = () => b.onClick(closeModal);
+        $('modalFooter').appendChild(btn);
+      });
+      $('appModal').classList.add('open');
+    }
+
+    /* RENDER KARAKTER */
+    function renderCharacterSheet() {
+      $('charClassText').textContent = gameState.class;
+      $('charLevelBadge').textContent = `Lv. ${gameState.level}`;
+      $('charExpText').textContent = `${gameState.exp} / ${gameState.expNext}`;
+      $('charExpBar').style.width = `${Math.max(0, Math.min(100, (gameState.exp / gameState.expNext) * 100))}%`;
+      $('charHpText').textContent = `${gameState.hp} / ${gameState.maxHp}`;
+      $('charHpBar').style.width = `${Math.max(0, Math.min(100, (gameState.hp / gameState.maxHp) * 100))}%`;
+      const hpR = gameState.hp / gameState.maxHp;
+      $('charHpBar').style.background = hpR > 0.5 ? '#6ee7b7' : hpR > 0.25 ? '#fcd34d' : '#fca5a5';
+      $('dmLenSel').value = settings.dmLen;
+      $('xpRateSel').value = String([0.5, 1, 2].includes(+settings.xpRate) ? +settings.xpRate : 1);
+      if (document.activeElement !== $('dmNoteInput')) $('dmNoteInput').value = settings.dmNote || '';
+      renderNotes();
+      $('charGold').textContent = gameState.gold;
+      $('charLocation').textContent = gameState.location;
+
+      ['str', 'dex', 'con', 'int', 'wis', 'cha'].forEach((k) => {
+        $('stat' + k[0].toUpperCase() + k.slice(1)).textContent = gameState.stats[k];
+      });
+
+      $('charSkills').innerHTML = '';
+      (gameState.skills.length ? gameState.skills : ['Basic Attack']).forEach((sk) => {
+        $('charSkills').appendChild(holdable(mk('span', 'skill-chip', sk), sk, 'skill'));
+      });
+
+      $('toggleCompanionAuto').checked = !!settings.companionAuto;
+      $('toggleCompanionInTalk').checked = !!settings.companionInTalk;
+      $('toggleBorrowDmApi').checked = !!settings.allowBorrowDmApi;
+
+      const pBox = $('partyListContainer');
+      pBox.innerHTML = '';
+      if (!gameState.party.length) {
+        pBox.appendChild(mk('div', 'party-meta', 'Belum ada rekan setim.'));
+      } else {
+        gameState.party.forEach((m, idx) => {
+          const isAct = m.active !== false;
+          const c = mk('div', `party-card ${isAct ? '' : 'is-resting'}`);
+          const head = mk('div', 'party-head');
+          head.appendChild(mk('div', 'party-name', `${m.name} (${m.class})`));
+          const acts = mk('div', 'api-item-actions');
+          const bTog = mk('button', 'btn-small', isAct ? 'Aktif' : 'Istirahat');
+          bTog.type = 'button';
+          bTog.onclick = () => {
+            m.active = !isAct;
+            saveState();
+            renderCharacterSheet();
+          };
+          const bDel = mk('button', 'btn-small btn-delete', '✕');
+          bDel.type = 'button';
+          bDel.onclick = () => {
+            gameState.party.splice(idx, 1);
+            saveState();
+            renderCharacterSheet();
+            addLog('STATE', 'Party', `Rekan "${m.name}" dihapus dari tim.`);
+          };
+          acts.append(bTog, bDel);
+          head.appendChild(acts);
+          c.append(
+            head,
+            mk('div', 'party-meta', `HP: ${m.hp} | Sifat: ${m.personality}`),
+            mk('div', 'party-meta', `Item: ${(m.items || []).join(', ') || '-'}`)
+          );
+          pBox.appendChild(c);
+        });
+      }
+
+      $('charPlotText').textContent = gameState.plot ? '🔒 Kerangka dunia rahasia aktif.' : 'Belum ada kerangka dunia rahasia.';
+
+      const invBox = $('charInventory');
+      invBox.innerHTML = '';
+      if (!gameState.inventory.length) {
+        invBox.appendChild(mk('li', 'inv-item', 'Tas kosong...'));
+      } else {
+        gameState.inventory.forEach((it, idx) => {
+          const li = mk('li', 'inv-item');
+          li.appendChild(holdable(mk('span', '', it), it, 'item'));
+          const acts = mk('div', 'inv-item-actions');
+          const bAttach = mk('button', 'btn-small', 'Lampirkan');
+          bAttach.type = 'button';
+          bAttach.onclick = () => {
+            if (!attachedItems.includes(it)) attachedItems.push(it);
+            renderAttachments();
+            switchTab('playground', 'Playground');
+          };
+          const bDel = mk('button', 'btn-small btn-delete', '✕');
+          bDel.type = 'button';
+          bDel.onclick = () => {
+            const removed = gameState.inventory.splice(idx, 1)[0];
+            attachedItems = attachedItems.filter((x) => x !== removed);
+            renderAttachments();
+            saveState();
+            renderCharacterSheet();
+            addLog('STATE', 'Inventori', `Item "${removed}" dibuang manual.`);
+          };
+          acts.append(bAttach, bDel);
+          li.appendChild(acts);
+          invBox.appendChild(li);
+        });
+      }
+    }
+
+    /* RENDER LOG */
+    function renderErrorLogs() {
+      const box = $('logListContainer');
+      const filter = $('logFilter') ? $('logFilter').value : 'ALL';
+      const filtered = systemLogs.filter((l) => {
+        if (filter === 'ERRWARN') return l.level === 'ERROR' || l.level === 'WARN';
+        if (filter === 'AI') return ['INFO', 'SUCCESS', 'ERROR', 'WARN'].includes(l.level) && l.source.startsWith('API');
+        if (filter === 'STATE') return l.level === 'STATE';
+        return true;
+      });
+      const errCount = systemLogs.filter((l) => l.level === 'ERROR').length;
+      if ($('logStatsBar')) {
+        $('logStatsBar').textContent = `Menampilkan ${filtered.length} dari ${systemLogs.length} catatan (Total Error: ${errCount})`;
+      }
+      box.innerHTML = '';
+      if (!filtered.length) return box.appendChild(mk('div', 'party-meta', 'Belum ada catatan pada filter ini.'));
+      filtered.forEach((l) => {
+        const it = mk('div', `log-item lvl-${l.level}`);
+        const head = mk('div', 'log-head');
+        head.append(mk('span', 'log-badge', `${l.level} • ${l.source}`), mk('span', 'log-time', l.time));
+        it.append(head);
+        if (l.raw) it.append(mk('div', 'log-raw', l.raw));
+        if (l.translated) it.append(mk('div', 'log-translated', l.translated));
+        box.appendChild(it);
+      });
+    }
+
+    /* RENDER API */
+    const maskKey = (k) => !k ? '---' : (k.length <= 10 ? k.slice(0, 3) + '••••' : k.slice(0, 6) + '••••' + k.slice(-4));
+    const getApiLabel = (o, i) => `${PROVIDER_NAMES[o.provider] || o.provider} #${i + 1}`;
+    const getStatusText = (s) => s === 'limit' ? 'Limit' : s === 'invalid' ? 'Key Salah' : s === 'error' ? 'Error' : 'Aktif';
+
+    function updateApiBadge() {
+      const dmList = apiList.filter((a) => a.role === 'DM');
+      const cur = dmList.find((a) => a.id === activeByRole.DM && a.status === 'active') || dmList.find((a) => a.id === activeByRole.DM) || dmList[0];
+      const b = $('activeApiBadge');
+      if (!cur) {
+        b.textContent = 'DM: Belum ada API';
+        return b.classList.remove('is-limit');
+      }
+      const idx = apiList.indexOf(cur);
+      const prob = cur.status !== 'active';
+      b.textContent = `DM: ${getApiLabel(cur, idx)}${prob ? ` (${cur.lastError || getStatusText(cur.status)})` : ''}`;
+      b.classList.toggle('is-limit', prob);
+    }
+
+    function renderApiList() {
+      const sumBox = $('apiRoleSummary');
+      sumBox.innerHTML = '';
+      ['DM', 'Companion', 'Editor', 'Storyteller'].forEach((r) => {
+        const cnt = apiList.filter((a) => a.role === r && a.status === 'active').length;
+        const tot = apiList.filter((a) => a.role === r).length;
+        const pill = mk('span', `role-sum-pill ${cnt > 0 ? 'ok' : ''}`, `${r}: ${cnt}/${tot} aktif`);
+        sumBox.appendChild(pill);
+      });
+
+      const box = $('apiListContainer');
+      box.innerHTML = '';
+      if (!apiList.length) {
+        box.appendChild(mk('div', 'party-meta', 'Belum ada API Key tersimpan.'));
+        return updateApiBadge();
+      }
+      apiList.forEach((item, idx) => {
+        const cur = activeByRole[item.role] === item.id;
+        const prob = item.status !== 'active';
+        const card = mk('div', `api-item-card ${cur ? 'is-active' : ''} ${prob ? 'is-limit' : ''}`);
+        const top = mk('div', 'api-item-top');
+        const left = mk('div', '');
+        left.append(mk('span', 'role-tag', item.role), mk('span', 'api-item-title', getApiLabel(item, idx)));
+        const pill = mk(
+          'span',
+          `api-status-pill ${prob ? 'pill-limit' : cur ? 'pill-using' : 'pill-ready'}`,
+          prob ? (item.lastError || getStatusText(item.status)) : cur ? 'Digunakan' : 'Siap'
+        );
+        top.append(left, pill);
+
+        const act = mk('div', 'api-item-actions');
+        if (!cur || prob) {
+          const bUse = mk('button', 'btn-small', prob ? 'Aktifkan' : 'Pakai');
+          bUse.type = 'button';
+          bUse.onclick = () => {
+            item.status = 'active';
+            item.lastError = '';
+            activeByRole[item.role] = item.id;
+            saveApiStore();
+            renderApiList();
+          };
+          act.appendChild(bUse);
+        }
+        const bTest = mk('button', 'btn-small', '🧪 Tes');
+        bTest.type = 'button';
+        bTest.onclick = async () => {
+          bTest.disabled = true;
+          bTest.textContent = '⏳...';
+          const t0 = Date.now();
+          try {
+            const reply = await callSingleAPI(item, [{ role: 'user', content: 'Balas tepat 1 kata: OK' }], 'Balas singkat.', { maxTokens: 16 });
+            const ms = Date.now() - t0;
+            item.status = 'active';
+            item.lastError = '';
+            saveApiStore();
+            renderApiList();
+            addLog('SUCCESS', `API Test (${item.role})`, `${getApiLabel(item, idx)} | ${item.model} (${ms} ms)`, `Respon: ${reply}`);
+            $('apiStatusMsg').textContent = `✅ ${getApiLabel(item, idx)} aktif (${ms} ms): "${reply}"`;
+          } catch (err) {
+            item.status = err.failStatus || 'error';
+            item.lastError = err.shortReason || 'Error';
+            saveApiStore();
+            renderApiList();
+            addLog('ERROR', `API Test (${item.role})`, err.message, 'Tes API gagal.');
+            $('apiStatusMsg').textContent = `❌ ${getApiLabel(item, idx)} gagal: ${err.message}`;
+          } finally {
+            bTest.disabled = false;
+            bTest.textContent = '🧪 Tes';
+          }
+        };
+        act.appendChild(bTest);
+
+        const bEdit = mk('button', 'btn-small', '✏️ Edit');
+        bEdit.type = 'button';
+        bEdit.onclick = () => openEditApiModal(item, idx);
+        act.appendChild(bEdit);
+
+        const bDel = mk('button', 'btn-small btn-delete', 'Hapus');
+        bDel.type = 'button';
+        bDel.onclick = () => {
+          apiList = apiList.filter((a) => a.id !== item.id);
+          if (activeByRole[item.role] === item.id) {
+            activeByRole[item.role] = apiList.find((a) => a.role === item.role && a.status === 'active')?.id || '';
+          }
+          saveApiStore();
+          renderApiList();
+        };
+        act.appendChild(bDel);
+
+        const tempInfo = item.temperature !== undefined ? item.temperature : 0.7;
+        card.append(
+          top,
+          mk('div', 'api-item-meta', `Model: ${item.model} | Temp: ${tempInfo} | Key: ${maskKey(item.apiKey)}`),
+          act
+        );
+        box.appendChild(card);
+      });
+      updateApiBadge();
+    }
+
+    function openEditApiModal(item, idx) {
+      let roleSel, provSel, modInput, tempInput;
+      openModal({
+        title: `Edit ${getApiLabel(item, idx)}`,
+        buildBody: (body) => {
+          const g1 = mk('div', 'form-group');
+          g1.appendChild(mk('label', 'form-label', 'Role'));
+          roleSel = mk('select', 'form-control');
+          ['DM', 'Companion', 'Editor', 'Storyteller'].forEach((r) => {
+            const o = mk('option', '', r);
+            o.value = r;
+            if (r === item.role) o.selected = true;
+            roleSel.appendChild(o);
+          });
+          g1.appendChild(roleSel);
+
+          const g2 = mk('div', 'form-group');
+          g2.appendChild(mk('label', 'form-label', 'Provider'));
+          provSel = mk('select', 'form-control');
+          Object.keys(PROVIDER_NAMES).forEach((p) => {
+            const o = mk('option', '', PROVIDER_NAMES[p]);
+            o.value = p;
+            if (p === item.provider) o.selected = true;
+            provSel.appendChild(o);
+          });
+          g2.appendChild(provSel);
+
+          const g3 = mk('div', 'form-group');
+          g3.appendChild(mk('label', 'form-label', 'Nama Model'));
+          modInput = mk('input', 'form-control');
+          modInput.value = item.model || '';
+          const presetRow = mk('div', 'preset-chips');
+          const fillPresets = () => {
+            presetRow.innerHTML = '';
+            (MODEL_OPTIONS[provSel.value] || []).filter((m) => m.id !== '__custom__').forEach((m) => {
+              const ch = mk('button', 'preset-chip', m.id);
+              ch.type = 'button';
+              ch.onclick = () => { modInput.value = m.id; };
+              presetRow.appendChild(ch);
+            });
+          };
+          provSel.onchange = fillPresets;
+          fillPresets();
+          g3.append(modInput, presetRow);
+
+          const g4 = mk('div', 'form-group');
+          g4.appendChild(mk('label', 'form-label', 'Temperature (0.0 - 2.0)'));
+          tempInput = mk('input', 'form-control');
+          tempInput.value = String(item.temperature ?? 0.7);
+          g4.appendChild(tempInput);
+
+          body.append(g1, g2, g3, g4);
+        },
+        buttons: [
+          { label: 'Batal', cls: 'btn-small', onClick: (close) => close() },
+          {
+            label: 'Simpan Perubahan',
+            cls: 'btn-primary',
+            onClick: (close) => {
+              const oldRole = item.role;
+              item.role = roleSel.value;
+              item.provider = provSel.value;
+              item.model = modInput.value.trim() || DEFAULT_MODELS[item.provider];
+              const pt = parseFloat(String(tempInput.value).replace(',', '.'));
+              item.temperature = isNaN(pt) ? 0.7 : Math.max(0, Math.min(2, pt));
+              item.status = 'active';
+              item.lastError = '';
+              if (oldRole !== item.role) {
+                if (activeByRole[oldRole] === item.id) activeByRole[oldRole] = '';
+                activeByRole[item.role] = item.id;
+              }
+              saveApiStore();
+              renderApiList();
+              addLog('INFO', 'API Config', `${getApiLabel(item, idx)} diperbarui (${item.role}, ${item.model}).`);
+              close();
+            }
+          }
+        ]
+      });
+    }
+
+    function switchTab(id, title) {
+      document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.target === id));
+      $('pageTitle').textContent = title;
+      document.querySelectorAll('.view-section').forEach((s) => s.classList.toggle('active', s.id === `view-${id}`));
+      $('sidebar').classList.remove('open');
+      $('sidebarOverlay').classList.remove('active');
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+      const placeholders = {
+        aksi: 'Ketik aksimu di sini...',
+        ngobrol: 'Ketik ucapanmu ke NPC...',
+        tanya: 'Tanya DM, atau minta ubah data (mis: item salah, tolong benerin)...'
+      };
+      $('chatInput').placeholder = placeholders[mode] || placeholders.aksi;
+    }
+
+    function renderAttachments() {
+      const box = $('attachmentArea');
+      box.innerHTML = '';
+      box.classList.toggle('has-items', attachedGold > 0 || attachedItems.length > 0 || !!attachedSkill);
+      if (attachedGold > 0) {
+        const chip = mk('div', 'attach-chip', `💰 ${attachedGold} Gold`);
+        const rm = mk('button', 'attach-remove', '✕');
+        rm.type = 'button';
+        rm.onclick = () => { attachedGold = 0; renderAttachments(); };
+        chip.appendChild(rm);
+        box.appendChild(chip);
+      }
+      if (attachedSkill) {
+        const chip = mk('div', 'attach-chip', `⚔️ ${attachedSkill}`);
+        const rm = mk('button', 'attach-remove', '✕');
+        rm.type = 'button';
+        rm.onclick = () => { attachedSkill = ''; renderAttachments(); };
+        chip.appendChild(rm);
+        box.appendChild(chip);
+      }
+      attachedItems.forEach((it, i) => {
+        const chip = mk('div', 'attach-chip', `🎒 ${it}`);
+        const rm = mk('button', 'attach-remove', '✕');
+        rm.type = 'button';
+        rm.onclick = () => { attachedItems.splice(i, 1); renderAttachments(); };
+        chip.appendChild(rm);
+        box.appendChild(chip);
+      });
+    }
+
+    function updateEditBanner() {
+      $('editBanner').classList.toggle('active', !!editingTurnId);
+    }
+
+    function cancelEditingMode() {
+      if (!editingTurnId) return;
+      editingTurnId = null;
+      attachedGold = 0;
+      attachedItems = [];
+      attachedSkill = '';
+      renderAttachments();
+      updateEditBanner();
+      $('chatInput').value = '';
+      autoGrow();
+    }
+
+    /* ===== BAGIAN YANG SEBELUMNYA TERPOTONG ===== */
+    const DEFAULT_STATE = JSON.parse(JSON.stringify(gameState));
+    const STAT_KEYS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+    let loadingText = '';
+    let showAllChat = false;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const num = (v, d) => (v !== '' && v !== null && v !== undefined && Number.isFinite(+v) ? +v : d);
+    const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); else console.warn('Elemen tidak ada:', id); };
+    const pushUI = (m) => { m.id = uid(); uiMessages.push(m); };
+    const extractJSON = (t) => {
+      const a = t.indexOf('{'), b = t.lastIndexOf('}');
+      if (a < 0 || b < a) throw new Error('Balasan AI bukan JSON yang valid.');
+      return JSON.parse(t.slice(a, b + 1));
+    };
+
+    function sanitize() {
+      const g = gameState;
+      g.stats = { ...DEFAULT_STATE.stats, ...(g.stats || {}) };
+      g.maxHp = Math.max(1, Math.round(num(g.maxHp, 100)));
+      g.hp = clamp(Math.round(num(g.hp, g.maxHp)), 0, g.maxHp);
+      g.gold = Math.max(0, Math.round(num(g.gold, 0)));
+      g.level = Math.max(1, Math.round(num(g.level, 1)));
+      g.expNext = Math.max(1, Math.round(num(g.expNext, 300)));
+      g.exp = Math.max(0, Math.round(num(g.exp, 0)));
+      STAT_KEYS.forEach((k) => { g.stats[k] = clamp(Math.round(num(g.stats[k], 10)), 1, 30); });
+      g.location = String(g.location || '-');
+      g.class = String(g.class || 'Peasant');
+      g.plot = String(g.plot || '');
+      g.info = g.info && typeof g.info === 'object' && !Array.isArray(g.info) ? g.info : {};
+      g.notes = (Array.isArray(g.notes) ? g.notes : []).map((x) => String(x).slice(0, 120)).slice(-12);
+      g.inventory = (Array.isArray(g.inventory) ? g.inventory : []).map(String);
+      g.skills = (Array.isArray(g.skills) && g.skills.length ? g.skills : ['Basic Attack']).map(String);
+      g.party = (Array.isArray(g.party) ? g.party : []).filter((m) => m && m.name)
+        .map((m) => ({ active: true, class: 'Petualang', hp: 50, personality: '-', items: [], ...m }));
+      g.level = Math.min(20, g.level);
+      let c1 = 0;
+      g.tree = (Array.isArray(g.tree) ? g.tree : []).filter((e) => Array.isArray(e) && e[1]).slice(0, 14)
+        .map((e) => [clamp(Math.round(num(e[0], 1)), 1, 20), String(e[1]).slice(0, 40), String(e[2] || '').slice(0, 100)])
+        .filter((e) => e[0] > 1 || ++c1 <= 2).sort((a, b) => a[0] - b[0]);
+      const lk = new Map(treeOf().filter((e) => e[0] > g.level).map((e) => [e[1].toLowerCase(), e[0]]));
+      const bad = g.skills.filter((k) => lk.has(k.toLowerCase()));
+      if (bad.length) {
+        g.skills = g.skills.filter((k) => !lk.has(k.toLowerCase()));
+        addLog('WARN', 'Aturan', 'Skill terkunci dicabut: ' + bad.map((k) => `${k} (Lv ${lk.get(k.toLowerCase())})`).join(', '), `Karakter Lv ${g.level} belum boleh memakai skill ini.`);
+      }
+      if (!g.skills.length) { const u = unlocked().map((e) => e[1]).slice(0, 8); g.skills = u.length ? u : ['Basic Attack']; }
+      g.skills.forEach((k) => { const t = findSk(k); if (t && !g.info[k.toLowerCase()]) g.info[k.toLowerCase()] = t[2]; });
+      g.expNext = expNeed(g.level); g.exp = Math.min(g.exp, g.expNext - 1);
+    }
+
+    function trimAll() {
+      const cut = (arr, max, key) => {
+        const n = arr.length - max;
+        if (n > 0) { arr.splice(0, n); turnSnapshots.forEach((s) => { s[key] = Math.max(0, s[key] - n); }); }
+      };
+      cut(uiMessages, 200, 'ui'); cut(chatHistory, 80, 'ch'); cut(oocHistory, 30, 'oh');
+      if (turnSnapshots.length > 40) turnSnapshots.splice(0, turnSnapshots.length - 40);
+    }
+    function persist() { trimAll(); saveState(); saveConversation(); }
+    function updateUndo() { $('btnQuickUndo').disabled = isProcessing || !turnSnapshots.length; }
+    function refreshAll() { renderChat(); renderCharacterSheet(); updateUndo(); }
+    function autoGrow() {
+      const t = $('chatInput');
+      t.style.height = 'auto';
+      t.style.height = Math.min(t.scrollHeight, 120) + 'px';
+    }
+    async function copyText(t) {
+      try { await navigator.clipboard.writeText(t); return true; } catch {}
+      try {
+        const ta = mk('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy'); ta.remove(); return ok;
+      } catch { return false; }
+    }
+
+    /* ===== API ===== */
+    const apiErr = (msg, status, short) => Object.assign(new Error(msg), { failStatus: status, shortReason: short });
+
+    /* Aturan kecepatan: kalau API tidak mengirim data apa pun dalam FIRST_BYTE_MS, langsung pindah ke API lain. */
+    const FIRST_BYTE_MS = 5000;   // batas tunggu respons pertama (ubah angka ini untuk lebih ketat/longgar)
+    const LAST_RESORT_MS = 25000; // batas tunggu jika tidak ada API lain yang bisa dicoba
+    const STALL_MS = 15000;       // batas diam di tengah streaming sebelum dianggap macet
+    const TOTAL_MS = 60000;       // batas total satu permintaan
+
+    async function callSingleAPI(item, msgs, system, opts = {}) {
+      const temp = clamp(num(item.temperature, 0.7), 0, 2);
+      const maxTok = Math.max(opts.maxTokens || 2048, 256);
+      const firstMs = opts.firstByteMs || LAST_RESORT_MS;
+      const turns = [];
+      msgs.forEach((m) => {
+        const r = m.role === 'assistant' ? 'assistant' : 'user';
+        const last = turns[turns.length - 1];
+        if (last && last.role === r) last.content += '\n\n' + m.content; else turns.push({ role: r, content: m.content });
+      });
+      if (!turns.length || turns[0].role !== 'user') turns.unshift({ role: 'user', content: '(mulai)' });
+      const gem = item.provider === 'gemini';
+      const headers = { 'Content-Type': 'application/json' };
+      let url, body;
+      if (gem) {
+        url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(item.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(item.apiKey)}`;
+        body = {
+          systemInstruction: { parts: [{ text: system }] },
+          contents: turns.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+          generationConfig: { temperature: temp, maxOutputTokens: Math.max(maxTok, 512) }
+        };
+      } else {
+        url = OPENAI_ENDPOINTS[item.provider];
+        headers.Authorization = 'Bearer ' + item.apiKey;
+        body = { model: item.model, messages: [{ role: 'system', content: system }, ...turns], temperature: temp, max_tokens: maxTok, stream: true };
+      }
+      const name = PROVIDER_NAMES[item.provider] || item.provider;
+      // ambil teks dari satu potongan stream (atau dari respons penuh jika server tidak streaming)
+      const pick = (j) => {
+        if (gem) return (j?.candidates?.[0]?.content?.parts || []).filter((x) => !x.thought).map((x) => x.text || '').join('');
+        const c = j?.choices?.[0];
+        return c?.delta?.content || c?.message?.content || '';
+      };
+      const ctl = new AbortController();
+      let why = '', guard;
+      const arm = (ms, w) => { clearTimeout(guard); guard = setTimeout(() => { why = w; ctl.abort(); }, ms); };
+      const total = setTimeout(() => { why = 'total'; ctl.abort(); }, TOTAL_MS);
+      arm(firstMs, 'first');
+      let text = '';
+      try {
+        const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal });
+        if (!res.ok) {
+          let data = null;
+          try { data = await res.json(); } catch {}
+          if (Array.isArray(data)) data = data[0];
+          let m = data && data.error ? (data.error.message || data.error) : res.statusText;
+          m = String(typeof m === 'object' ? JSON.stringify(m) : m).slice(0, 280);
+          const limit = res.status === 429 || /quota|rate.?limit/i.test(m);
+          const bad = res.status === 401 || res.status === 403 || /api.?key|unauthorized/i.test(m);
+          throw apiErr(`${name} (${res.status}): ${m}`, limit ? 'limit' : bad ? 'invalid' : 'error', limit ? 'Limit' : bad ? 'Key Salah' : 'Error ' + res.status);
+        }
+        const reader = res.body.getReader(), dec = new TextDecoder();
+        let buf = '', all = '';
+        const eat = (line) => {
+          line = line.trim();
+          if (!line.startsWith('data:')) return;
+          const d = line.slice(5).trim();
+          if (!d || d === '[DONE]') return;
+          let j; try { j = JSON.parse(d); } catch { return; }
+          if (j && j.error) {
+            const em = String(j.error.message || JSON.stringify(j.error)).slice(0, 280);
+            if (/quota|rate.?limit/i.test(em)) throw apiErr(`${name}: ${em}`, 'limit', 'Limit');
+            throw apiErr(`${name}: ${em}`, 'error', 'Error ' + (Number(j.error.code) || 503));
+          }
+          text += pick(j);
+        };
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          arm(STALL_MS, 'stall');
+          const chunk = dec.decode(value, { stream: true });
+          if (all.length < 300000) all += chunk;
+          buf += chunk;
+          let i;
+          while ((i = buf.indexOf('\n')) >= 0) { eat(buf.slice(0, i)); buf = buf.slice(i + 1); }
+        }
+        eat(buf);
+        if (!text.trim()) { try { text = [].concat(JSON.parse(all)).map(pick).join(''); } catch {} }
+      } catch (e) {
+        if (e.failStatus) throw e;
+        if (e.name === 'AbortError' || why) {
+          throw why === 'first' ? apiErr(`${name} tidak merespons dalam ${Math.round(firstMs / 1000)} detik.`, 'error', 'Timeout')
+            : why === 'stall' ? apiErr(`${name} berhenti mengirim data di tengah jalan.`, 'error', 'Timeout')
+            : apiErr(`Waktu habis (${TOTAL_MS / 1000} detik) menunggu ${name}.`, 'error', 'Timeout');
+        }
+        throw apiErr(`Tidak bisa terhubung ke ${name}. Cek koneksi internetmu.`, 'error', 'Jaringan');
+      } finally { clearTimeout(guard); clearTimeout(total); }
+      text = text.trim();
+      if (!text) throw apiErr('AI mengirim respon kosong (mungkin diblokir filter atau token habis).', 'error', 'Kosong');
+      return text;
+    }
+
+    async function callRole(role, msgs, system, opts) {
+      let pool = apiList.filter((a) => a.role === role && a.status === 'active');
+      if (!pool.length && role !== 'DM' && settings.allowBorrowDmApi) pool = apiList.filter((a) => a.role === 'DM' && a.status === 'active');
+      if (!pool.length) {
+        throw apiErr(`Belum ada API Key aktif untuk role ${role}. Atur di tab 🔑 API.`, 'error', 'Kosong');
+      }
+      pool = [...pool].sort((a, b) => (b.id === activeByRole[a.role] ? 1 : 0) - (a.id === activeByRole[b.role] ? 1 : 0));
+      // Urutan percobaan: model utama tiap key dulu, lalu model cadangan ringan milik Gemini.
+      const cands = pool.map((it) => ({ it, mdl: it.model }));
+      pool.forEach((it) => {
+        if (it.provider !== 'gemini') return;
+        (MODEL_OPTIONS.gemini || []).forEach((m) => { if (/lite/.test(m.id) && m.id !== it.model) cands.push({ it, mdl: m.id }); });
+      });
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const transient = (e) => e.failStatus === 'error' && /Error (500|502|503|504)|Timeout|Jaringan|Kosong/.test(e.shortReason || '');
+      const dead = new Set(), many = pool.length > 1, maxRound = many ? 2 : 3, deadline = Date.now() + 75000;
+      let lastErr;
+      // Putaran 1: batas ketat (5 detik) dan langsung pindah. Putaran berikutnya: kesempatan terakhir dengan batas longgar.
+      outer: for (let round = 1; round <= maxRound; round++) {
+        const list = cands.filter((c) => !dead.has(c.it.id));
+        for (let k = 0; k < list.length; k++) {
+          if (lastErr && Date.now() > deadline) break outer;
+          const { it, mdl } = list[k];
+          const fb = round === 1 && list.length > 1 ? FIRST_BYTE_MS : LAST_RESORT_MS;
+          const label = getApiLabel(it, apiList.indexOf(it)), fallback = mdl !== it.model;
+          try {
+            const r = await callSingleAPI({ ...it, model: mdl }, msgs, system, { ...(opts || {}), firstByteMs: fb });
+            activeByRole[it.role] = it.id;
+            saveApiStore(); renderApiList();
+            addLog('SUCCESS', `API ${role}`, `${label} | ${mdl}`, `Respon diterima (${r.length} karakter).`);
+            return r;
+          } catch (e) {
+            lastErr = e;
+            if (!transient(e)) {
+              if (fallback) { addLog('WARN', `API ${role}`, e.message, `Model cadangan ${mdl} gagal, dilewati.`); continue; }
+              it.status = e.failStatus || 'error'; it.lastError = e.shortReason || 'Error';
+              dead.add(it.id);
+              saveApiStore(); renderApiList();
+              addLog('ERROR', `API ${role}`, e.message, `${label} gagal${pool.length > 1 ? ', mencoba key lain...' : '.'}`);
+              continue;
+            }
+            const slow = e.shortReason === 'Timeout';
+            addLog('WARN', `API ${role}`, e.message, `${label} (${mdl}) ${slow ? 'lambat' : 'sibuk'}, pindah ke API lain.`);
+            if (isProcessing && list[k + 1]) { loadingText = `${label} ${slow ? 'lambat (>' + Math.round(fb / 1000) + ' dtk)' : 'sibuk'}, pindah ke API lain...`; renderChat(); }
+          }
+        }
+        if (round < maxRound && cands.some((c) => !dead.has(c.it.id))) await sleep(many ? 700 : 1500 * round);
+      }
+      throw lastErr;
+    }
+
+    // Riwayat yang dikirim ke AI: HIST_KEEP pesan terakhir; yang lebih tua dari HIST_FULL pesan terakhir dipangkas.
+    const HIST_KEEP = 14, HIST_FULL = 4;
+    function histForAI(h) {
+      return h.slice(-HIST_KEEP).map((m, i, a) => {
+        const c = String(m.content), cap = m.role === 'assistant' ? 450 : 240;
+        return { role: m.role, content: i < a.length - HIST_FULL && c.length > cap ? c.slice(0, cap).trimEnd() + '…' : c };
+      });
+    }
+
+    /* ===== BUKU ATURAN: kode memegang aturan, AI hanya menerima ringkasan ===== */
+    const XP_AT = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
+    const expNeed = (L) => { const i = clamp(L, 1, 19); return XP_AT[i] - XP_AT[i - 1]; };
+    const prof = (L) => 2 + Math.floor((clamp(L, 1, 20) - 1) / 4);
+    const SP = (a) => a.map(([l, n]) => [l, 'Mantra Tingkat ' + n, `Mantra tingkat ${n} bisa dipelajari dan dirapal.`]);
+    const FULL = SP([[3, 2], [5, 3], [7, 4], [9, 5], [11, 6], [13, 7], [15, 8], [17, 9]]);
+    const HALF = SP([[2, 1], [5, 2], [9, 3], [13, 4], [17, 5]]);
+    const PACT = SP([[3, 2], [5, 3], [7, 4], [9, 5]]);
+    const EA = 'Menyerang dua kali dalam satu aksi Attack.', FS = 'Pilih gaya bertarung dengan bonus tempur.', EV = 'Save DEX sukses = tanpa damage, gagal = setengah.';
+    const T = (hd, f, sp = []) => ({ hd, f: [...f, ...sp].sort((a, b) => a[0] - b[0]) });
+    const TREE = {
+      Peasant: T(6, [[1, 'Basic Attack', 'Serangan dasar dengan senjata seadanya.']]),
+      Barbarian: T(12, [[1, 'Rage', 'Mengamuk: bonus damage dan resistansi fisik.'], [1, 'Unarmored Defense', 'Tanpa zirah, AC = 10 + DEX + CON.'], [2, 'Reckless Attack', 'Serang nekat: advantage, musuh juga advantage.'], [2, 'Danger Sense', 'Advantage save DEX terhadap bahaya terlihat.'], [3, 'Primal Path', 'Pilih jalur primal dengan fitur khusus.'], [5, 'Extra Attack', EA], [5, 'Fast Movement', 'Kecepatan +3 m tanpa zirah berat.'], [7, 'Feral Instinct', 'Advantage inisiatif; tak kaget saat Rage.'], [9, 'Brutal Critical', 'Tambah satu dadu damage pada serangan kritis.'], [11, 'Relentless Rage', 'Bertahan di 1 HP saat tumbang ketika Rage.'], [15, 'Persistent Rage', 'Rage tidak berhenti kecuali kamu pingsan.'], [18, 'Indomitable Might', 'Tes STR minimal sama dengan skor STR.'], [20, 'Primal Champion', 'STR dan CON naik +4 (maks 24).']]),
+      Bard: T(8, [[1, 'Spellcasting', 'Merapal mantra bardik; kemampuan sihir CHA.'], [1, 'Bardic Inspiration', 'Beri sekutu dadu bonus d6.'], [1, 'Vicious Mockery (cantrip)', 'Cantrip: ejekan sihir 1d4 psychic.'], [2, 'Jack of All Trades', 'Setengah kemahiran untuk tes tanpa kemahiran.'], [2, 'Song of Rest', 'Tambah penyembuhan saat istirahat singkat.'], [3, 'Bard College', 'Pilih College dengan fitur khusus.'], [3, 'Expertise', 'Gandakan kemahiran pada dua keahlian.'], [5, 'Font of Inspiration', 'Inspirasi pulih tiap istirahat singkat.'], [6, 'Countercharm', 'Lindungi sekutu dari efek takut dan pesona.'], [10, 'Magical Secrets', 'Pelajari mantra dari kelas lain.'], [20, 'Superior Inspiration', 'Pulihkan Inspirasi saat inisiatif jika kosong.']], FULL),
+      Cleric: T(8, [[1, 'Spellcasting', 'Merapal mantra ilahi; kemampuan sihir WIS.'], [1, 'Divine Domain', 'Pilih Domain dewa dengan fitur khusus.'], [1, 'Sacred Flame (cantrip)', 'Cantrip: cahaya suci 1d8 radiant, save DEX.'], [2, 'Channel Divinity', 'Salurkan kuasa dewa: Turn Undead dan Domain.'], [5, 'Destroy Undead', 'Turn Undead menghancurkan undead CR 1/2.'], [10, 'Divine Intervention', 'Minta bantuan dewamu langsung; bisa gagal.'], [20, 'Divine Intervention Improvement', 'Divine Intervention otomatis berhasil.']], FULL),
+      Druid: T(8, [[1, 'Druidic', 'Bahasa rahasia druid.'], [1, 'Spellcasting', 'Merapal mantra alam; kemampuan sihir WIS.'], [1, 'Produce Flame (cantrip)', 'Cantrip: api di tangan, lempar 1d8 fire.'], [2, 'Wild Shape', 'Berubah wujud menjadi hewan.'], [2, 'Druid Circle', 'Pilih Circle dengan fitur khusus.'], [18, 'Timeless Body', 'Menua jauh lebih lambat.'], [18, 'Beast Spells', 'Merapal mantra dalam Wild Shape.'], [20, 'Archdruid', 'Wild Shape tanpa batas; abaikan komponen V/S.']], FULL),
+      Fighter: T(10, [[1, 'Fighting Style', FS], [1, 'Second Wind', 'Aksi bonus: pulih 1d10 + level HP.'], [2, 'Action Surge', 'Satu aksi tambahan (sekali per istirahat).'], [3, 'Martial Archetype', 'Pilih Archetype dengan fitur khusus.'], [5, 'Extra Attack', EA], [9, 'Indomitable', 'Ulangi satu save yang gagal.'], [11, 'Extra Attack (2)', 'Menyerang tiga kali dalam satu aksi Attack.'], [13, 'Indomitable (2 kali)', 'Indomitable dua kali per istirahat.'], [17, 'Action Surge (2 kali)', 'Action Surge dua kali per istirahat.'], [20, 'Extra Attack (3)', 'Menyerang empat kali dalam satu aksi Attack.']]),
+      Monk: T(8, [[1, 'Unarmored Defense', 'Tanpa zirah, AC = 10 + DEX + WIS.'], [1, 'Martial Arts', 'Tangan kosong lebih kuat + serangan bonus.'], [2, 'Ki', 'Poin Ki: Flurry of Blows, Patient Defense, Step of the Wind.'], [2, 'Unarmored Movement', 'Kecepatan +3 m tanpa zirah.'], [3, 'Monastic Tradition', 'Pilih Tradition dengan fitur khusus.'], [3, 'Deflect Missiles', 'Reaksi: kurangi damage proyektil.'], [4, 'Slow Fall', 'Reaksi: kurangi damage jatuh.'], [5, 'Extra Attack', EA], [5, 'Stunning Strike', 'Habiskan 1 Ki: target bisa stunned.'], [6, 'Ki-Empowered Strikes', 'Pukulan tangan kosong dihitung sihir.'], [7, 'Evasion', EV], [7, 'Stillness of Mind', 'Akhiri efek takut atau pesona pada diri.'], [10, 'Purity of Body', 'Kebal penyakit dan racun.'], [13, 'Tongue of the Sun and Moon', 'Memahami semua bahasa.'], [14, 'Diamond Soul', 'Mahir semua save; ulangi dengan 1 Ki.'], [15, 'Timeless Body', 'Tak menua, tak butuh makan dan minum.'], [18, 'Empty Body', 'Tak terlihat dan resistan damage non-force.'], [20, 'Perfect Self', 'Dapat 4 Ki saat inisiatif jika Ki habis.']]),
+      Paladin: T(10, [[1, 'Divine Sense', 'Rasakan celestial, fiend, dan undead.'], [1, 'Lay on Hands', 'Kolam penyembuhan: level x5 HP.'], [2, 'Fighting Style', FS], [2, 'Spellcasting', 'Merapal mantra ilahi; kemampuan sihir CHA.'], [2, 'Divine Smite', 'Habiskan slot mantra untuk damage radiant.'], [3, 'Divine Health', 'Kebal penyakit.'], [3, 'Sacred Oath', 'Ikrar suci dengan fitur khusus.'], [5, 'Extra Attack', EA], [6, 'Aura of Protection', 'Sekutu dekat dapat bonus CHA pada save.'], [10, 'Aura of Courage', 'Kamu dan sekutu dekat kebal efek takut.'], [11, 'Improved Divine Smite', 'Tiap serangan senjata +1d8 radiant.'], [14, 'Cleansing Touch', 'Akhiri satu mantra pada dirimu atau sekutu.']], HALF),
+      Ranger: T(10, [[1, 'Favored Enemy', 'Unggul melacak jenis musuh pilihan.'], [1, 'Natural Explorer', 'Ahli menjelajah di medan favorit.'], [2, 'Fighting Style', FS], [2, 'Spellcasting', 'Merapal mantra alam; kemampuan sihir WIS.'], [3, 'Ranger Archetype', 'Pilih Archetype dengan fitur khusus.'], [3, 'Primeval Awareness', 'Habiskan slot mantra untuk merasakan makhluk.'], [5, 'Extra Attack', EA], [8, "Land's Stride", 'Lancar melewati medan sulit non-sihir.'], [10, 'Hide in Plain Sight', 'Menyamar dengan lingkungan, Stealth +10.'], [14, 'Vanish', 'Sembunyi sebagai aksi bonus; sulit dilacak.'], [18, 'Feral Senses', 'Rasakan lawan tak terlihat dalam 9 m.'], [20, 'Foe Slayer', 'Tambah WIS ke serangan atau damage musuh favorit.']], HALF),
+      Rogue: T(8, [[1, 'Sneak Attack', 'Damage tambahan saat advantage atau ada sekutu dekat target.'], [1, 'Expertise', 'Gandakan kemahiran pada dua keahlian.'], [1, "Thieves' Cant", 'Bahasa rahasia pencuri.'], [2, 'Cunning Action', 'Aksi bonus: Dash, Disengage, atau Hide.'], [3, 'Roguish Archetype', 'Pilih Archetype dengan fitur khusus.'], [5, 'Uncanny Dodge', 'Reaksi: kurangi setengah damage serangan.'], [7, 'Evasion', EV], [11, 'Reliable Talent', 'd20 di bawah 10 dihitung 10 pada keahlian mahir.'], [14, 'Blindsense', 'Rasakan makhluk tersembunyi dalam 3 m.'], [15, 'Slippery Mind', 'Mahir pada save WIS.'], [18, 'Elusive', 'Tak ada serangan punya advantage terhadapmu.'], [20, 'Stroke of Luck', 'Ubah serangan meleset atau tes gagal jadi sukses.']]),
+      Sorcerer: T(6, [[1, 'Spellcasting', 'Merapal mantra bawaan; kemampuan sihir CHA.'], [1, 'Sorcerous Origin', 'Pilih Origin dengan fitur khusus.'], [1, 'Fire Bolt (cantrip)', 'Cantrip: panah api 1d10 fire.'], [2, 'Font of Magic', 'Sorcery Points untuk mengubah slot mantra.'], [3, 'Metamagic', 'Ubah cara kerja mantra dengan Sorcery Points.'], [20, 'Sorcerous Restoration', 'Pulihkan 4 Sorcery Points saat istirahat singkat.']], FULL),
+      Warlock: T(8, [[1, 'Otherworldly Patron', 'Pelindung gaib dengan fitur dan mantra khusus.'], [1, 'Pact Magic', 'Slot mantra sedikit, pulih saat istirahat singkat.'], [1, 'Eldritch Blast (cantrip)', 'Cantrip: sinar gaib 1d10 force.'], [2, 'Eldritch Invocations', 'Invocation yang memberi kemampuan ajaib.'], [3, 'Pact Boon', 'Pilih anugerah: Blade, Chain, atau Tome.'], [11, 'Mystic Arcanum', 'Mantra tingkat 6 sekali per istirahat panjang.'], [20, 'Eldritch Master', 'Pulihkan semua slot Pact Magic dengan doa.']], PACT),
+      Wizard: T(6, [[1, 'Spellcasting', 'Merapal mantra Buku Mantra; kemampuan sihir INT.'], [1, 'Arcane Recovery', 'Pulihkan sebagian slot saat istirahat singkat.'], [1, 'Fire Bolt (cantrip)', 'Cantrip: panah api 1d10 fire.'], [2, 'Arcane Tradition', 'Pilih Tradition dengan fitur khusus.'], [18, 'Spell Mastery', 'Rapal satu mantra tingkat 1 dan 2 tanpa slot.'], [20, 'Signature Spells', 'Dua mantra tingkat 3 selalu siap rapal.']], FULL)
+    };
+    const CLS_RE = [[/peasant|petani|rakyat/i, 'Peasant'], [/barbar/i, 'Barbarian'], [/bard|penyair|musisi/i, 'Bard'], [/cleric|pendeta|priest|healer|tabib/i, 'Cleric'], [/druid/i, 'Druid'], [/paladin/i, 'Paladin'], [/ranger|pemanah|archer|hunter|pemburu/i, 'Ranger'], [/monk|biksu/i, 'Monk'], [/rogue|pencuri|assassin|thief|ninja|bandit/i, 'Rogue'], [/sorcer/i, 'Sorcerer'], [/warlock|witch/i, 'Warlock'], [/wizard|penyihir|mage|necro/i, 'Wizard'], [/fighter|prajurit|warrior|knight|ksatria|samurai|gladiator|tentara/i, 'Fighter']];
+    const clsKey = (c) => (CLS_RE.find(([re]) => re.test(String(c))) || [])[1];
+    const treeOf = () => { const k = clsKey(gameState.class); return k ? TREE[k].f : (gameState.tree || []); };
+    const findSk = (n) => treeOf().find((e) => e[1].toLowerCase() === String(n).toLowerCase());
+    const unlocked = () => treeOf().filter((e) => e[0] <= gameState.level);
+    const nextLocked = (n = 3) => treeOf().filter((e) => e[0] > gameState.level).slice(0, n);
+    const canLearn = (n) => {
+      const t = findSk(n);
+      if (t) return t[0] <= gameState.level ? 'ok' : 'locked';
+      return clsKey(gameState.class) && !(gameState.pack && gameState.pack.rules && gameState.pack.rules.freeSkills) ? 'outside' : 'ok';
+    };
+    function unlockSkills(out, from = 0) {
+      const g = gameState;
+      unlocked().filter((e) => e[0] > from && !g.skills.some((k) => k.toLowerCase() === e[1].toLowerCase())).forEach((e) => {
+        g.skills.push(e[1]); g.info[e[1].toLowerCase()] = e[2];
+        out.push({ t: 'stat', text: `🔓 Skill terbuka: ${e[1]} (Lv ${e[0]})` });
+      });
+    }
+    function setClass(cls, force) {
+      const g = gameState; cls = String(cls || g.class).trim().slice(0, 30) || g.class;
+      const ch = cls !== g.class;
+      g.class = cls; if (ch) g.tree = [];
+      if (clsKey(cls) && (ch || force)) { g.skills = []; unlockSkills([]); }
+      return ch;
+    }
+    function rulesBrief(role) {
+      const g = gameState, L = g.level, k = clsKey(g.class), lk = nextLocked(3);
+      if (role === 'DM') return `Kemahiran +${prof(L)}, EXP ${g.exp}/${g.expNext}. Skill terbuka: ${g.skills.join(', ')}. ${lk.length ? 'Terkunci (tolak jika dicoba, sebut level syaratnya): ' + lk.map((e) => `${e[1]}(Lv${e[0]})`).join(', ') + '. ' : ''}EXP per giliran: kecil 10-30, sedang 50-150, sulit/boss 200-300.`;
+      if (role === 'Editor') return `Pemain Lv.${L}: beri skill setingkat Lv.${L} saja${L < 2 ? ' (maks 2)' : ''}; dilarang skill yang butuh level lebih tinggi.${k && k !== 'Peasant' ? ' Skill kelas sampai Lv.' + L + ': ' + unlocked().map((e) => e[1]).join(', ') + '.' : ''}`;
+      return '';
+    }
+
+    /* ===== MESIN GAME ===== */
+    function dmSystem(ooc) {
+      const g = gameState, L = LEN[settings.dmLen] || LEN.s;
+      const crew = g.party.filter((p) => p.active !== false).map((p) => `${p.name} (${p.class}, HP ${p.hp}, sifat: ${p.personality})`).join('; ') || 'tidak ada';
+      return `DM game DnD text RPG berbahasa Indonesia. Narasi ${L[0]}: maks ${L[1]} kata, ${L[2]} paragraf (blok <state> tidak dihitung). Langsung ke inti: hanya akibat aksi pemain dan hal yang memengaruhi keputusan berikutnya; tanpa dekorasi atau cuaca tak relevan, tanpa mengulang kejadian lama, tanpa basa-basi. Akhiri dengan situasi yang memberi pemain pilihan. Jangan bicara atau bertindak sebagai karakter pemain.
+Dadu: pakai d20 dari sistem (+modifier stat = (stat-10)/2 dibulatkan ke bawah; 20 = sukses besar, 1 = gagal besar), jangan melempar sendiri.
+Pemain: ${g.class} Lv.${g.level}, HP ${g.hp}/${g.maxHp}, Gold ${g.gold}, lokasi ${g.location}. ${STAT_KEYS.map((k) => k.toUpperCase() + ' ' + g.stats[k]).join(', ')}. Tas: ${g.inventory.join(', ') || 'kosong'}. Rekan: ${crew}.
+${g.notes.length ? 'Jurnal: ' + g.notes.join(' | ') + '\n' : ''}${g.plot ? 'Kerangka dunia RAHASIA (jangan dibocorkan, arahkan cerita perlahan): ' + g.plot + '\n' : ''}${settings.dmNote ? 'Catatan pemain (wajib diikuti): ' + settings.dmNote + '\n' : ''}${ooc ? 'MODE TANYA: jawab maks 60 kata, jangan majukan cerita. Jika pemain minta mengubah data (item, stat, skill, gold, HP, lokasi, kelas, jurnal), langsung laksanakan lewat <state> dan sebut singkat perubahannya; jangan hanya berjanji.' : 'Ubah data hanya jika kejadian cerita memang mengubahnya.'}
+Data game diubah lewat satu blok di AKHIR jawaban, isi hanya field yang berubah: <state>{"hp":-5,"gold":10,"exp":40,"location":"Tempat","add_items":[{"name":"Item","desc":"kegunaan 1 kalimat"}]}</state>. hp dan gold = selisih. Field lain: set_hp, max_hp, set_gold, class, set_stats {"str":12}, remove_items, set_items (isi tas penuh), add_skills/remove_skills/set_skills (boleh {"name","desc"}), add_notes/remove_notes (jurnal misi/fakta penting, maks 100 karakter), party_remove ["Nama"]. Skill baru hanya yang terbuka menurut aturan. Item dan skill baru wajib cocok dengan kelas pemain dan selalu isi desc. Jangan menyebut blok ini dalam narasi.
+${rulesBrief('DM')}`;
+    }
+
+    function rollbackTo(id) {
+      const i = turnSnapshots.findIndex((s) => s.id === id);
+      if (i < 0) return null;
+      const s = turnSnapshots[i];
+      gameState = JSON.parse(s.gs); sanitize();
+      uiMessages.length = Math.min(uiMessages.length, s.ui);
+      chatHistory.length = Math.min(chatHistory.length, s.ch);
+      oocHistory.length = Math.min(oocHistory.length, s.oh);
+      turnSnapshots.length = i;
+      return s;
+    }
+
+    function gainExp(n, out) {
+      const g = gameState, r = [0.5, 1, 2].includes(+settings.xpRate) ? +settings.xpRate : 1, e = Math.max(0, Math.round(n * r));
+      if (!e || g.level >= 20) return;
+      g.exp += e;
+      out.push({ t: 'exp', text: `✨ +${e} EXP${r !== 1 ? ' (×' + r + ')' : ''}` });
+      const hd = clsKey(g.class) ? TREE[clsKey(g.class)].hd : 8;
+      while (g.exp >= g.expNext && g.level < 20) {
+        const from = g.level, up = Math.max(1, Math.floor(hd / 2) + 1 + Math.floor((g.stats.con - 10) / 2));
+        g.exp -= g.expNext; g.level++; g.expNext = expNeed(g.level);
+        g.maxHp += up; g.hp = g.maxHp;
+        out.push({ t: 'levelup', text: `🎉 LEVEL UP! Sekarang Lv. ${g.level} (HP Maks +${up}, HP pulih penuh)` });
+        unlockSkills(out, from);
+        if ([4, 8, 12, 16, 19].includes(g.level)) out.push({ t: 'stat', text: `📊 Lv ${g.level}: +2 poin stat. Minta DM (mode Tanya) menerapkannya.` });
+      }
+    }
+
+    function applyState(s, out) {
+      const g = gameState, hp0 = g.hp, say = (x) => out.push({ t: 'stat', text: x });
+      const n = (v, a, b) => clamp(Math.round(num(v, 0)), a, b);
+      const list = (v, max) => (Array.isArray(v) ? v : []).map(named).filter((x) => x.name).slice(0, max);
+      const idx = (arr, x) => arr.findIndex((y) => y.toLowerCase() === x.toLowerCase());
+      if (s.max_hp !== undefined) { g.maxHp = n(s.max_hp, 1, 9999); g.hp = Math.min(g.hp, g.maxHp); say(`❤️ HP Maks: ${g.maxHp}`); }
+      if (s.set_hp !== undefined) { g.hp = n(s.set_hp, 0, g.maxHp); say(`❤️ HP: ${g.hp}/${g.maxHp}`); }
+      if (s.hp) { const d = n(s.hp, -999, 999); g.hp = clamp(g.hp + d, 0, g.maxHp); say(`${d > 0 ? '💚' : '❤️'} HP ${d > 0 ? '+' : ''}${d} (${g.hp}/${g.maxHp})`); }
+      if (s.set_gold !== undefined) { g.gold = n(s.set_gold, 0, 999999); say(`💰 Gold: ${g.gold}`); }
+      if (s.gold) { const d = n(s.gold, -9999, 9999); g.gold = Math.max(0, g.gold + d); say(`💰 Gold ${d > 0 ? '+' : ''}${d} (total ${g.gold})`); }
+      if (typeof s.location === 'string' && s.location.trim() && s.location.trim() !== g.location) { g.location = s.location.trim().slice(0, 60); say(`📍 Lokasi: ${g.location}`); }
+      if (typeof s.class === 'string' && s.class.trim() && s.class.trim() !== g.class) { setClass(s.class); say(`🎭 Kelas: ${g.class}`); }
+      if (s.set_stats && typeof s.set_stats === 'object') {
+        const ch = STAT_KEYS.filter((k) => s.set_stats[k] !== undefined);
+        ch.forEach((k) => { g.stats[k] = n(s.set_stats[k], 1, 30); });
+        if (ch.length) say(`📊 Stat: ${ch.map((k) => k.toUpperCase() + ' ' + g.stats[k]).join(', ')}`);
+      }
+      const setI = list(s.set_items, 12);
+      if (setI.length) { g.inventory = setI.map(setDesc); say(`🎒 Isi tas diperbarui: ${g.inventory.join(', ')}`); }
+      list(s.add_items, 5).forEach((it) => { g.inventory.push(setDesc(it)); say(`🎒 Dapat: ${it.name}`); });
+      list(s.remove_items, 8).forEach(({ name }) => { const i = idx(g.inventory, name); if (i >= 0) { g.inventory.splice(i, 1); say(`🎒 Hilang: ${name}`); } });
+      const learn = (sk) => {
+        const r = canLearn(sk.name), t = findSk(sk.name);
+        if (r === 'ok') { setDesc(t ? { name: t[1], desc: t[2] } : sk); return t ? t[1] : sk.name; }
+        addLog('WARN', 'Aturan', `Skill ditolak (${r === 'locked' ? 'butuh Lv ' + t[0] : 'di luar daftar kelas'}): ${sk.name}`, `DM mencoba memberi skill yang belum boleh dimiliki ${g.class} Lv.${g.level}.`);
+        return '';
+      };
+      const setS = list(s.set_skills, 8).map(learn).filter(Boolean);
+      if (setS.length) { g.skills = setS; say(`⚔️ Skill diperbarui: ${g.skills.join(', ')}`); }
+      list(s.add_skills, 3).forEach((sk) => { const nm = learn(sk); if (nm && idx(g.skills, nm) < 0) { g.skills.push(nm); say(`⚔️ Skill baru: ${nm}`); } });
+      list(s.remove_skills, 5).forEach(({ name }) => { const i = idx(g.skills, name); if (i >= 0 && g.skills.length > 1) { g.skills.splice(i, 1); say(`⚔️ Skill dihapus: ${name}`); } });
+      (Array.isArray(s.add_notes) ? s.add_notes : []).slice(0, 3).forEach((x) => { x = String(x).trim().slice(0, 120); if (x && !g.notes.includes(x)) { g.notes.push(x); say(`📓 Jurnal: ${x}`); } });
+      (Array.isArray(s.remove_notes) ? s.remove_notes : []).slice(0, 5).forEach((x) => { const q = String(x).toLowerCase(), i = q ? g.notes.findIndex((y) => y.toLowerCase().includes(q)) : -1; if (i >= 0) { g.notes.splice(i, 1); say(`📓 Selesai: ${x}`); } });
+      (Array.isArray(s.party_remove) ? s.party_remove : []).slice(0, 3).forEach((nm) => { const i = g.party.findIndex((p) => p.name.toLowerCase() === String(nm).toLowerCase()); if (i >= 0) { say(`🤝 ${g.party[i].name} meninggalkan tim`); g.party.splice(i, 1); } });
+      if (s.exp) gainExp(n(s.exp, 0, 300), out);
+      if (g.hp === 0 && hp0 > 0) out.push({ t: 'warn', text: '💀 HP-mu habis dan kamu tumbang! Tekan ↩️ Undo, atau pulihkan lewat ⛺ Istirahat di tab Karakter.' });
+      sanitize();
+      attachedItems = attachedItems.filter((x) => g.inventory.includes(x));
+      if (attachedSkill && !g.skills.some((k) => k.toLowerCase() === attachedSkill.toLowerCase())) attachedSkill = '';
+      renderAttachments();
+    }
+
+    /* ===== CHAT ===== */
+    function buildMsg(m, lastDm) {
+      const sys = { dice: 'system-dice', error: 'system-error system-error-ai', stat: 'system-stat', warn: 'system-warn', exp: 'system-exp', levelup: 'system-levelup' };
+      if (sys[m.t]) {
+        const e = mk('div', 'message ' + sys[m.t]);
+        if (m.t === 'dice') e.append(m.text + ' ', mk('span', 'dice-result', String(m.val)));
+        else if (m.t === 'error') e.append(mk('span', 'error-ai-title', m.title || 'Error'), mk('span', '', m.text));
+        else e.textContent = m.text;
+        return e;
+      }
+      const e = mk('div', `message ${m.t}${m.ooc ? ' is-ooc' : ''}`);
+      const head = mk('div', 'msg-head'), who = mk('div', 'msg-sender-wrap'), acts = mk('div', 'msg-actions');
+      who.appendChild(mk('span', 'message-sender', m.t === 'dm' ? 'Dungeon Master' : m.t === 'player' ? 'Kamu' : (m.sender || 'Rekan')));
+      if (m.ooc) who.appendChild(mk('span', 'mode-tag-ooc', 'OOC'));
+      const btn = (label, cls, fn) => { const b = mk('button', 'btn-msg-act ' + cls, label); b.type = 'button'; b.onclick = fn; acts.appendChild(b); };
+      btn('📋', '', async (ev) => {
+        const b = ev.currentTarget, ok = await copyText(m.text);
+        b.textContent = ok ? '✓' : '✗'; setTimeout(() => { b.textContent = '📋'; }, 1200);
+      });
+      if (m.t === 'player' && m.turn && !isProcessing) btn('✏️', '', () => startEdit(m));
+      if (lastDm && !isProcessing) btn('🔄', 'btn-regen-dm show', regenLast);
+      head.append(who, acts);
+      e.append(head, mk('div', 'msg-body', m.text));
+      return e;
+    }
+
+    function renderChat() {
+      const box = $('chatMessages');
+      box.innerHTML = '';
+      if (!uiMessages.length && !loadingText) {
+        const c = mk('div', 'empty-chat-card');
+        c.append(mk('div', 'empty-chat-title', '⚔️ Petualanganmu menunggu'), mk('div', '', 'Pasang API Key untuk role DM di tab 🔑 API, lalu mulai bermain.'));
+        const tips = mk('div', 'empty-chat-tips');
+        ['Aksi: tindakanmu otomatis disertai lemparan d20.', 'Ngobrol: bicara langsung dengan NPC.', 'Tanya DM: tanya aturan, atau minta DM memperbaiki tas, stat, dan skill.']
+          .forEach((t) => tips.appendChild(mk('div', '', '• ' + t)));
+        const go = mk('button', 'btn-primary', '🎲 Mulai Petualangan');
+        go.type = 'button';
+        go.onclick = () => { setMode('aksi'); $('chatInput').value = 'Mulai petualangan baru. Perkenalkan dunia dan tempat awalku.'; sendTurn({ noRoll: true }); };
+        c.append(tips, go); box.appendChild(c);
+        return;
+      }
+      const lastDmIdx = uiMessages.map((m) => m.t).lastIndexOf('dm');
+      const from = showAllChat ? 0 : Math.max(0, uiMessages.length - 80);
+      if (from > 0) {
+        const more = mk('button', 'btn-small chat-more', `↑ Tampilkan ${from} pesan lama`); more.type = 'button';
+        more.onclick = () => { showAllChat = true; renderChat(); box.scrollTop = 0; };
+        box.appendChild(more);
+      }
+      for (let i = from; i < uiMessages.length; i++) box.appendChild(buildMsg(uiMessages[i], i === lastDmIdx));
+      if (loadingText) box.appendChild(mk('div', 'message dm loading-bubble', loadingText));
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function startEdit(m) {
+      const s = turnSnapshots.find((x) => x.id === m.turn);
+      if (!s || isProcessing) return;
+      editingTurnId = m.turn;
+      setMode(s.mode);
+      attachedGold = s.gold; attachedItems = [...s.items]; attachedSkill = s.skill || ''; renderAttachments();
+      $('chatInput').value = s.input; autoGrow(); updateEditBanner(); $('chatInput').focus();
+    }
+
+    function undoLast() {
+      if (isProcessing || !turnSnapshots.length) return;
+      const s = turnSnapshots[turnSnapshots.length - 1];
+      rollbackTo(s.id); setMode(s.mode);
+      attachedGold = s.gold; attachedItems = [...s.items]; attachedSkill = s.skill || ''; renderAttachments();
+      $('chatInput').value = s.input; autoGrow();
+      addLog('STATE', 'Undo', 'Giliran terakhir dibatalkan.');
+      persist(); refreshAll();
+    }
+
+    function regenLast() {
+      if (isProcessing || !turnSnapshots.length) return;
+      const s = turnSnapshots[turnSnapshots.length - 1];
+      rollbackTo(s.id); setMode(s.mode);
+      attachedGold = s.gold; attachedItems = [...s.items]; attachedSkill = s.skill || '';
+      $('chatInput').value = s.input;
+      sendTurn({ roll: s.roll, noRoll: !s.roll });
+    }
+
+    async function sendTurn(opts = {}) {
+      if (isProcessing) return;
+      const inp = $('chatInput');
+      const text = inp.value.trim();
+      if (!text && !attachedGold && !attachedItems.length && !attachedSkill) return;
+      if (editingTurnId) { rollbackTo(editingTurnId); editingTurnId = null; updateEditBanner(); }
+      const mode = currentMode, ooc = mode === 'tanya';
+      const snap = { id: uid(), gs: JSON.stringify(gameState), ui: uiMessages.length, ch: chatHistory.length, oh: oocHistory.length, input: text, mode, gold: attachedGold, items: [...attachedItems], skill: attachedSkill, roll: 0 };
+      turnSnapshots.push(snap);
+      let shown = text || '(tanpa kata-kata)', skUI = '', useSk = '';
+      if (!ooc) {
+        const gg = Math.min(attachedGold, gameState.gold);
+        if (gg > 0) { gameState.gold -= gg; shown += ` [Menyerahkan ${gg} Gold]`; }
+        attachedItems.forEach((it) => {
+          const i = gameState.inventory.indexOf(it);
+          if (i >= 0) { gameState.inventory.splice(i, 1); shown += ` [Menyerahkan item: ${it}]`; }
+        });
+        const sk = attachedSkill && gameState.skills.find((x) => x.toLowerCase() === attachedSkill.toLowerCase());
+        if (sk) { skUI = ` [Memakai skill: ${sk}]`; useSk = `\n[Memakai skill: ${sk} — ${gameState.info[sk.toLowerCase()] || 'sesuai aturan kelas'}]`; }
+        attachedGold = 0; attachedItems = []; attachedSkill = ''; renderAttachments();
+      }
+      pushUI({ t: 'player', text: shown + skUI, ooc, turn: snap.id });
+      let roll = 0;
+      if (mode === 'aksi' && !opts.noRoll) {
+        roll = opts.roll || 1 + Math.floor(Math.random() * 20);
+        snap.roll = roll;
+        pushUI({ t: 'dice', text: '🎲 Lemparan d20' + (roll === 20 ? ' — KRITIS!' : roll === 1 ? ' — GAGAL TOTAL!' : ''), val: roll });
+      }
+      inp.value = ''; autoGrow();
+      const hist = ooc ? oocHistory : chatHistory;
+      let content = ooc ? `[PERTANYAAN OOC] ${shown}` : mode === 'ngobrol' ? `[UCAPAN KE NPC] ${shown}` : `[AKSI] ${shown}`;
+      content += useSk;
+      if (roll) content += `\n(Sistem: lemparan d20 untuk aksi ini = ${roll}.)`;
+      isProcessing = true; loadingText = 'Dungeon Master sedang menulis...';
+      $('btnSend').disabled = true; refreshAll();
+      try {
+        const raw = await callRole('DM', [...histForAI(hist), { role: 'user', content }], dmSystem(ooc), { maxTokens: 2048 });
+        const m = raw.match(/<state>([\s\S]*?)<\/state>/i);
+        const clean = raw.replace(/<state>[\s\S]*?(<\/state>|$)/gi, '').trim() || '(Sang DM terdiam sejenak...)';
+        const out = [];
+        if (m) {
+          try { applyState(extractJSON(m[1]), out); }
+          catch (er) { addLog('WARN', 'Parser State', er.message, 'Blok perubahan status dari DM tidak valid, diabaikan.'); }
+        }
+        hist.push({ role: 'user', content }, { role: 'assistant', content: clean });
+        pushUI({ t: 'dm', text: clean, ooc, turn: snap.id });
+        out.forEach(pushUI);
+        const crew = gameState.party.filter((p) => p.active !== false);
+        if (crew.length && ((mode === 'aksi' && settings.companionAuto) || (mode === 'ngobrol' && settings.companionInTalk))) {
+          loadingText = 'Rekan setim sedang bereaksi...'; renderChat();
+          try {
+            const sys = `Kamu rekan setim pemain di game DnD berbahasa Indonesia: ${crew.map((p) => `${p.name} (${p.class}, sifat: ${p.personality})`).join('; ')}. Tulis reaksi atau aksi singkat (maks 2 kalimat) tiap rekan atas adegan terakhir, satu baris per rekan, format "Nama: isi". Jangan menentukan hasil aksi atau bertindak atas nama pemain.`;
+            const reply = await callRole('Companion', [{ role: 'user', content: `Aksi pemain: ${shown}\nNarasi DM: ${clean.slice(0, 900)}` }], sys, { maxTokens: 300 });
+            let cnt = 0;
+            reply.split('\n').forEach((ln) => {
+              const mm = ln.match(/^\**([^:*]{1,30})\**:\s*(.+)$/);
+              if (mm) { pushUI({ t: 'companion', sender: mm[1].trim(), text: mm[2].trim() }); cnt++; }
+            });
+            if (!cnt) pushUI({ t: 'companion', sender: 'Rekan', text: reply });
+            hist[hist.length - 1].content += '\n[Reaksi rekan]\n' + reply.slice(0, 300);
+          } catch (er) { pushUI({ t: 'warn', text: 'Rekan diam: ' + er.message }); }
+        }
+      } catch (e) {
+        rollbackTo(snap.id);
+        inp.value = snap.input; attachedGold = snap.gold; attachedItems = [...snap.items]; attachedSkill = snap.skill || '';
+        renderAttachments(); autoGrow();
+        pushUI({ t: 'error', title: 'DM gagal merespons', text: e.message });
+        addLog('ERROR', 'Giliran', e.message, 'Giliran dibatalkan. Pesanmu dikembalikan ke kotak ketik.');
+      } finally {
+        isProcessing = false; loadingText = ''; $('btnSend').disabled = false;
+        persist(); refreshAll();
+      }
+    }
+
+    /* ===== MODAL BANTUAN ===== */
+    function inputModal(o) {
+      let f, st;
+      openModal({
+        title: o.title,
+        buildBody: (b) => {
+          if (o.label) b.appendChild(mk('div', 'form-label', o.label));
+          f = mk(o.multi ? 'textarea' : 'input', o.multi ? 'editor-textarea' : 'form-control');
+          f.placeholder = o.ph || ''; f.value = o.value || '';
+          if (!o.multi && o.mode) f.inputMode = o.mode;
+          st = mk('div', 'editor-status');
+          b.append(f, st);
+          setTimeout(() => f.focus(), 50);
+        },
+        buttons: [
+          { label: 'Batal', onClick: (c) => c() },
+          { label: o.ok || 'OK', cls: 'btn-primary', onClick: (c) => { if (o.onOk(f.value.trim(), st) !== false) c(); } }
+        ]
+      });
+    }
+    const confirmModal = (title, text, onYes) => openModal({
+      title,
+      buildBody: (b) => b.appendChild(mk('div', '', text)),
+      buttons: [{ label: 'Batal', onClick: (c) => c() }, { label: 'Ya, lanjut', cls: 'btn-primary', onClick: (c) => { onYes(); c(); } }]
+    });
+
+    function attachGold() {
+      inputModal({
+        title: '💰 Lampirkan Koin', label: `Jumlah gold (kamu punya ${gameState.gold})`, ph: '10', mode: 'numeric', ok: 'Lampirkan',
+        onOk: (v, st) => {
+          const n = Math.floor(num(v, 0));
+          if (n <= 0 || n > gameState.gold) { st.textContent = gameState.gold ? `Isi angka 1 sampai ${gameState.gold}.` : 'Gold-mu kosong.'; return false; }
+          attachedGold = n; renderAttachments(); return true;
+        }
+      });
+    }
+    function attachItem() {
+      openModal({
+        title: '🎒 Pilih Item',
+        buildBody: (b) => {
+          if (!gameState.inventory.length) b.appendChild(mk('div', 'party-meta', 'Tas kosong...'));
+          gameState.inventory.forEach((it) => {
+            const x = mk('button', 'btn-storyteller', it); x.type = 'button';
+            x.onclick = () => { if (!attachedItems.includes(it)) attachedItems.push(it); renderAttachments(); closeModal(); };
+            b.appendChild(x);
+          });
+        },
+        buttons: [{ label: 'Tutup', onClick: (c) => c() }]
+      });
+    }
+
+    function clearChat() { uiMessages = []; chatHistory = []; oocHistory = []; turnSnapshots = []; persist(); refreshAll(); }
+    function resetWorld() {
+      gameState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      attachedGold = 0; attachedItems = []; attachedSkill = ''; editingTurnId = null; updateEditBanner(); renderAttachments();
+      clearChat(); addLog('STATE', 'Reset', 'Dunia & progres direset.');
+    }
+
+    /* ===== KARAKTER, REKAN, STORYTELLER ===== */
+    async function aiCharEditor() {
+      const d = $('charEditorInput').value.trim(), st = $('charEditorStatus'), b = $('btnAiCharEditor');
+      if (!d) { st.textContent = 'Tulis dulu deskripsi karaktermu.'; return; }
+      b.disabled = true; st.textContent = '⏳ AI sedang meracik karakter...';
+      try {
+        const g = gameState;
+        const raw = await callRole('Editor', [{ role: 'user', content: `Sekarang: ${g.class}, stat ${JSON.stringify(g.stats)}, skill ${g.skills.join(', ')}.\nPermintaan: ${d}` }],
+          'Editor karakter DnD. Balas HANYA JSON valid: {"class":"kelas singkat","maxHp":60,"stats":{"str":10,"dex":10,"con":10,"int":10,"wis":10,"cha":10},"skills":[{"name":"skill","desc":"kegunaan 1 kalimat"}],"items":[{"name":"item","desc":"kegunaan 1 kalimat"}]}. Maks 6 skill, 3-5 item awal. Item wajib cocok kelas (pemanah=busur dan anak panah, penyihir=tongkat dan buku mantra). Stat 6-18, maxHp 30-200, sesuai deskripsi.\n' + rulesBrief('Editor'), { maxTokens: 1000 });
+        const j = extractJSON(raw);
+        setClass(typeof j.class === 'string' && j.class.trim() ? j.class : g.class, true);
+        if (j.stats) STAT_KEYS.forEach((k) => { if (j.stats[k] !== undefined) g.stats[k] = clamp(Math.round(num(j.stats[k], g.stats[k])), 3, 20); });
+        if (!clsKey(g.class) && Array.isArray(j.skills)) { const ok = j.skills.map(named).filter((x) => x.name && canLearn(x.name) === 'ok').slice(0, g.level < 2 ? 2 : 6).map(setDesc); if (ok.length) g.skills = ok; }
+        if ($('toggleEditorGear').checked && !applyGear(Array.isArray(j.items) ? j.items : [])) applyGear(gearFor(g.class));
+        if (j.maxHp) { g.maxHp = clamp(Math.round(num(j.maxHp, g.maxHp)), 10, 300); g.hp = g.maxHp; }
+        sanitize(); persist(); refreshAll();
+        st.textContent = '✅ Karakter diperbarui: ' + g.class;
+        addLog('STATE', 'Editor Karakter', `Kelas: ${g.class}`, 'Karakter diperbarui oleh AI Editor.');
+      } catch (e) { st.textContent = '❌ ' + e.message; addLog('ERROR', 'Editor Karakter', e.message); }
+      finally { b.disabled = false; }
+    }
+
+    async function recruit() {
+      const st = $('partyStatusMsg'), b = $('btnRecruitCompanion'), g = gameState;
+      if (g.party.length >= 3) { st.textContent = 'Party penuh (maksimal 3 rekan).'; return; }
+      b.disabled = true; st.textContent = '⏳ Mencari rekan...';
+      try {
+        const raw = await callRole('Editor', [{ role: 'user', content: `Lokasi: ${g.location}. Pemain: ${g.class} Lv.${g.level}. Rekan ada: ${g.party.map((p) => p.name).join(', ') || '-'}. Buat 1 rekan baru yang unik.` }],
+          'Pembuat NPC rekan setim DnD (Indonesia). Balas HANYA JSON valid: {"name":"nama","class":"kelas","hp":50,"personality":"sifat singkat","items":["maks 2 item"]}.', { maxTokens: 300 });
+        const j = extractJSON(raw);
+        if (!j.name) throw new Error('AI tidak memberi nama rekan.');
+        g.party.push({
+          name: String(j.name).slice(0, 30), class: String(j.class || 'Petualang').slice(0, 30),
+          hp: clamp(Math.round(num(j.hp, 50)), 10, 300), personality: String(j.personality || '-').slice(0, 80),
+          items: (Array.isArray(j.items) ? j.items : []).map((x) => String(x).slice(0, 30)).slice(0, 2), active: true
+        });
+        persist(); refreshAll();
+        st.textContent = `✅ ${j.name} bergabung ke tim!`;
+        addLog('STATE', 'Party', `Rekan "${j.name}" direkrut.`);
+      } catch (e) { st.textContent = '❌ ' + e.message; addLog('ERROR', 'Rekrut Rekan', e.message); }
+      finally { b.disabled = false; }
+    }
+
+    function makePlot() {
+      inputModal({
+        title: '🎭 Kerangka Dunia', label: 'Tema atau genre (boleh dikosongkan)', ph: 'Contoh: dark fantasy, misteri kerajaan', ok: 'Buat',
+        onOk: (theme) => { switchTab('playground', 'Playground'); runPlot(theme); return true; }
+      });
+    }
+    async function runPlot(theme) {
+      if (isProcessing) return;
+      isProcessing = true; loadingText = 'Storyteller menyusun kerangka dunia...'; refreshAll();
+      try {
+        const g = gameState;
+        const raw = await callRole('Storyteller', [{ role: 'user', content: `Pemain: ${g.class} Lv.${g.level} di ${g.location}. Tema: ${theme || 'bebas'}.` }],
+          'Storyteller game DnD. Tulis kerangka cerita RAHASIA (Indonesia), maks 150 kata: tujuan utama, antagonis, 3 babak, 1 twist. Teks biasa.', { maxTokens: 800 });
+        g.plot = raw.slice(0, 1500);
+        pushUI({ t: 'stat', text: '🎭 Kerangka dunia rahasia dibuat. DM kini punya arah cerita.' });
+        addLog('STATE', 'Storyteller', 'Kerangka dunia dibuat.', 'Isinya disembunyikan agar tidak spoiler.');
+      } catch (e) { pushUI({ t: 'error', title: 'Storyteller gagal', text: e.message }); }
+      finally { isProcessing = false; loadingText = ''; persist(); refreshAll(); }
+    }
+
+    function openCharModal() {
+      const g = gameState, f = {};
+      const defs = [['hp', 'HP'], ['maxHp', 'HP Maks'], ['gold', 'Gold'], ['location', 'Lokasi'], ...STAT_KEYS.map((k) => [k, k.toUpperCase()])];
+      openModal({
+        title: '✏️ Edit Stat, Gold & Lokasi',
+        buildBody: (b) => defs.forEach(([k, l]) => {
+          const grp = mk('div', 'form-group'), i = mk('input', 'form-control');
+          grp.appendChild(mk('label', 'form-label', l));
+          i.value = STAT_KEYS.includes(k) ? g.stats[k] : g[k];
+          if (k !== 'location') i.inputMode = 'numeric';
+          f[k] = i; grp.appendChild(i); b.appendChild(grp);
+        }),
+        buttons: [
+          { label: 'Batal', onClick: (c) => c() },
+          {
+            label: 'Simpan', cls: 'btn-primary',
+            onClick: (c) => {
+              g.maxHp = clamp(Math.round(num(f.maxHp.value, g.maxHp)), 1, 9999);
+              g.hp = clamp(Math.round(num(f.hp.value, g.hp)), 0, g.maxHp);
+              g.gold = clamp(Math.round(num(f.gold.value, g.gold)), 0, 999999);
+              g.location = f.location.value.trim().slice(0, 60) || g.location;
+              STAT_KEYS.forEach((k) => { g.stats[k] = clamp(Math.round(num(f[k].value, g.stats[k])), 1, 30); });
+              addLog('STATE', 'Edit Manual', 'Stat/Gold/Lokasi diubah manual.');
+              persist(); refreshAll(); c();
+            }
+          }
+        ]
+      });
+    }
+
+    /* ===== EXPORT / IMPORT ===== */
+    async function exportSave() {
+      const json = JSON.stringify({ v: 2, gameState, settings, uiMessages, chatHistory, oocHistory });
+      if (await copyText(json)) {
+        addLog('INFO', 'Export', `Save disalin (${json.length} karakter).`);
+        openModal({
+          title: '📤 Export Save',
+          buildBody: (b) => b.appendChild(mk('div', '', '✅ Save disalin ke clipboard. Simpan di catatan atau Drive. API Key tidak ikut diekspor demi keamanan.')),
+          buttons: [{ label: 'Tutup', onClick: (c) => c() }]
+        });
+      } else inputModal({ title: '📤 Export Save', label: 'Salin teks ini secara manual:', value: json, multi: true, ok: 'Tutup', onOk: () => true });
+    }
+    function importSave() {
+      inputModal({
+        title: '📥 Import Save', label: 'Tempel JSON save di sini. Data saat ini akan ditimpa.', multi: true, ok: 'Import',
+        onOk: (t, st) => {
+          try {
+            const d = JSON.parse(t);
+            if (!d || typeof d.gameState !== 'object' || !d.gameState) throw new Error('Format save tidak dikenali.');
+            gameState = { ...DEFAULT_STATE, ...d.gameState }; sanitize();
+            settings = { ...settings, ...(d.settings || {}) };
+            uiMessages = (Array.isArray(d.uiMessages) ? d.uiMessages : []).filter((m) => m && typeof m.t === 'string');
+            chatHistory = (Array.isArray(d.chatHistory) ? d.chatHistory : []).filter((m) => m && typeof m.content === 'string');
+            oocHistory = (Array.isArray(d.oocHistory) ? d.oocHistory : []).filter((m) => m && typeof m.content === 'string');
+            turnSnapshots = []; saveSettings(); persist(); refreshAll();
+            addLog('INFO', 'Import', 'Save berhasil dimuat.');
+            return true;
+          } catch (e) { st.textContent = '❌ ' + e.message; return false; }
+        }
+      });
+    }
+
+    /* ===== API FORM ===== */
+    function fillModelOptions() {
+      const prov = $('apiProvider').value, sel = $('apiModel');
+      sel.innerHTML = '';
+      (MODEL_OPTIONS[prov] || []).forEach((m) => { const o = mk('option', '', m.label); o.value = m.id; sel.appendChild(o); });
+      sel.value = DEFAULT_MODELS[prov];
+      $('apiCustomModelWrap').style.display = sel.value === '__custom__' ? 'flex' : 'none';
+    }
+    function readApiForm() {
+      const provider = $('apiProvider').value;
+      let model = $('apiModel').value;
+      if (model === '__custom__') model = $('apiCustomModel').value.trim();
+      const key = $('apiKeyInput').value.trim();
+      if (!key) throw new Error('API Key belum diisi.');
+      if (!model) throw new Error('Nama model belum diisi.');
+      const t = parseFloat(String($('apiTemp').value).replace(',', '.'));
+      return { id: uid(), role: $('apiRole').value, provider, model, temperature: Number.isFinite(t) ? clamp(t, 0, 1.5) : 0.7, apiKey: key, status: 'active', lastError: '' };
+    }
+    function addApi() {
+      const st = $('apiStatusMsg');
+      try {
+        const it = readApiForm();
+        apiList.push(it);
+        if (!apiList.some((a) => a.id === activeByRole[it.role])) activeByRole[it.role] = it.id;
+        saveApiStore(); renderApiList(); $('apiKeyInput').value = '';
+        st.textContent = `✅ Key ${PROVIDER_NAMES[it.provider]} untuk role ${it.role} ditambahkan.`;
+        addLog('INFO', 'API Config', `Key ${PROVIDER_NAMES[it.provider]} (${it.role}, ${it.model}) ditambahkan.`);
+      } catch (e) { st.textContent = '❌ ' + e.message; }
+    }
+    async function testNewApi() {
+      const st = $('apiStatusMsg'), b = $('btnTestNewApi');
+      let it;
+      try { it = readApiForm(); } catch (e) { st.textContent = '❌ ' + e.message; return; }
+      b.disabled = true; st.textContent = '⏳ Menguji koneksi...';
+      const t0 = Date.now();
+      try {
+        const r = await callSingleAPI(it, [{ role: 'user', content: 'Balas tepat 1 kata: OK' }], 'Balas singkat.', { maxTokens: 16 });
+        st.textContent = `✅ Key valid (${Date.now() - t0} ms): "${r.slice(0, 40)}"`;
+      } catch (e) { st.textContent = '❌ ' + e.message; }
+      finally { b.disabled = false; }
+    }
+
+    /* ===== PERLENGKAPAN KELAS, INFO TAHAN-LAMA, JURNAL ===== */
+    const LEN = { xs: ['sangat singkat', 50, 1], s: ['singkat', 100, 2], m: ['sedang', 180, 3], l: ['panjang', 300, 4] };
+    const GEAR = [
+      [/peasant|petani|rakyat/i, [['Garpu Tani', 'Alat tani yang bisa jadi senjata darurat.']]],
+      [/panah|archer|pemanah|ranger|hunter|pemburu/i, [['Busur Pendek', 'Senjata jarak jauh untuk menyerang dari belakang.'], ['Anak Panah (20)', 'Amunisi busur; berkurang saat dipakai.'], ['Belati', 'Senjata cadangan saat musuh terlalu dekat.']]],
+      [/penyihir|wizard|mage|sorcer|warlock|witch|necro/i, [['Tongkat Sihir', 'Media untuk menyalurkan mantra.'], ['Buku Mantra', 'Mencatat mantra yang kamu kuasai.'], ['Jubah Kain', 'Pakaian ringan, tidak menahan serangan fisik.']]],
+      [/pendeta|cleric|paladin|priest|healer|tabib/i, [['Tongkat Suci', 'Senjata tumpul sekaligus fokus doa.'], ['Simbol Suci', 'Dipakai untuk doa penyembuhan dan perlindungan.'], ['Perisai Kayu', 'Menambah pertahanan saat bertarung.']]],
+      [/pencuri|rogue|assassin|thief|ninja|bandit/i, [['Belati', 'Senjata cepat untuk serangan diam-diam.'], ['Perkakas Pembuka Kunci', 'Membuka kunci dan jebakan sederhana.'], ['Jubah Gelap', 'Membantu bersembunyi di keremangan.']]],
+      [/bard|penyair|musisi/i, [['Kecapi', 'Alat musik untuk pertunjukan dan mantra bardik.'], ['Rapier Ringan', 'Pedang tipis yang lincah.']]],
+      [/prajurit|warrior|fighter|knight|ksatria|barbarian|samurai|gladiator|tentara/i, [['Pedang Besi', 'Senjata utama jarak dekat.'], ['Perisai Kayu', 'Menahan serangan musuh.'], ['Zirah Kulit', 'Perlindungan dasar yang tidak terlalu berat.']]]
+    ];
+    const FALLBACK_GEAR = [['Tongkat Jalan', 'Senjata seadanya dan penopang saat bepergian.'], ['Perlengkapan Perjalanan', 'Berisi tali, korek api, dan kantong air.']];
+    const POTION = ['Ramuan Kecil', 'Memulihkan sedikit HP saat diminum.'];
+    const gearFor = (cls) => [...((GEAR.find(([re]) => re.test(cls)) || [0, FALLBACK_GEAR])[1]), POTION];
+    const GEAR_SYS = 'Penyedia perlengkapan awal DnD. Balas HANYA JSON valid: {"items":[{"name":"nama","desc":"kegunaan 1 kalimat"}]}. Beri 3-5 item sesuai kelas (senjata utama kelas, 1 perlengkapan, 1 ramuan); jangan beri senjata yang tidak cocok kelas.';
+    const named = (v) => {
+      const o = v && typeof v === 'object' ? v : { name: v };
+      return { name: String(o.name || '').trim().slice(0, 40), desc: String(o.desc || o.description || '').trim().slice(0, 160) };
+    };
+    const setDesc = (x) => { if (x.name && x.desc) gameState.info[x.name.toLowerCase()] = x.desc; return x.name; };
+    function applyGear(list) {
+      const names = list.map(named).filter((x) => x.name).slice(0, 10).map(setDesc);
+      if (!names.length) return false;
+      gameState.inventory = names;
+      attachedItems = attachedItems.filter((x) => names.includes(x)); renderAttachments();
+      return true;
+    }
+    async function genGear() {
+      const g = gameState;
+      try {
+        const raw = await callRole('Editor', [{ role: 'user', content: `Kelas: ${g.class}. Skill: ${g.skills.join(', ')}.` }], GEAR_SYS, { maxTokens: 700 });
+        if (!applyGear(extractJSON(raw).items || [])) throw new Error('AI tidak memberi daftar item.');
+      } catch (e) {
+        addLog('WARN', 'Perlengkapan', e.message, 'Memakai perlengkapan bawaan untuk kelas ini.');
+        applyGear(gearFor(g.class));
+      }
+    }
+
+    function holdable(el, name, kind) {
+      let t = null, x = 0, y = 0;
+      const stop = () => { clearTimeout(t); t = null; };
+      el.tabIndex = 0; el.title = 'Tahan untuk melihat kegunaan';
+      el.addEventListener('pointerdown', (e) => { x = e.clientX; y = e.clientY; stop(); t = setTimeout(() => { t = null; showInfo(name, kind); }, 450); });
+      el.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop));
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showInfo(name, kind); } });
+      return el;
+    }
+
+    function showInfo(name, kind) {
+      const key = name.toLowerCase(), isSkill = kind === 'skill';
+      const known = () => gameState.info[key] || (isSkill ? '' : ([...GEAR.flatMap((e) => e[1]), POTION, ...FALLBACK_GEAR].find((p) => p[0].toLowerCase() === key) || [])[1]) || '';
+      let body;
+      const explain = async () => {
+        body.textContent = '⏳ DM sedang menjelaskan...';
+        try {
+          const r = await callRole('DM', [{ role: 'user', content: `Jelaskan ${isSkill ? 'skill' : 'item'} "${name}" untuk ${gameState.class} Lv.${gameState.level}: maks 2 kalimat, efek dan kapan dipakai.` }], 'Asisten aturan game DnD (Indonesia). Jawab ringkas tanpa pembuka.', { maxTokens: 300 });
+          gameState.info[key] = r.replace(/\s+/g, ' ').slice(0, 220); persist(); body.textContent = gameState.info[key];
+        } catch (e) { body.textContent = '❌ ' + e.message; }
+      };
+      const buttons = [{ label: '🔄 Jelaskan ulang', onClick: explain }];
+      buttons.push({ label: 'Lampirkan', onClick: (c) => { if (isSkill) attachedSkill = name; else if (!attachedItems.includes(name)) attachedItems.push(name); renderAttachments(); c(); switchTab('playground', 'Playground'); } });
+      buttons.push({ label: 'Pakai di Aksi', cls: 'btn-primary', onClick: (c) => { c(); switchTab('playground', 'Playground'); setMode('aksi'); const i = $('chatInput'); i.value = `Aku menggunakan ${name} `; autoGrow(); i.focus(); } });
+      openModal({ title: (isSkill ? '⚔️ ' : '🎒 ') + name, buildBody: (b) => { body = mk('div', 'info-desc', known() || 'Belum ada deskripsi.'); b.appendChild(body); }, buttons });
+      if (!known()) explain();
+    }
+
+    function openSkills() {
+      const g = gameState, lockedAll = treeOf().filter((e) => e[0] > g.level), nx = lockedAll[0];
+      openModal({
+        title: '📚 Skill & Progres',
+        buildBody: (b) => {
+          const track = mk('div', 'exp-bar-track'), fill = mk('div', 'exp-bar-fill');
+          fill.style.width = clamp(g.exp / g.expNext * 100, 0, 100) + '%'; track.appendChild(fill);
+          b.append(
+            mk('div', 'info-desc', `${g.class} · Lv ${g.level}${g.level >= 20 ? ' (maks)' : ''} · Kemahiran +${prof(g.level)}`), track,
+            mk('div', 'party-meta', g.level >= 20 ? 'Level maksimal.' : `EXP ${g.exp} / ${g.expNext} (sisa ${g.expNext - g.exp})`),
+            mk('div', 'party-meta', 'Terbuka: ketuk untuk melampirkan ke aksi berikutnya, tahan untuk deskripsi.'));
+          const box = mk('div', 'skills-list');
+          g.skills.forEach((k) => {
+            const c = holdable(mk('span', 'skill-chip', k), k, 'skill');
+            c.onclick = () => { attachedSkill = k; renderAttachments(); closeModal(); switchTab('playground', 'Playground'); };
+            box.appendChild(c);
+          });
+          b.appendChild(box);
+          b.appendChild(mk('div', 'party-meta', lockedAll.length ? 'Terkunci:' : 'Tidak ada skill terkunci (semua terbuka, atau kelas ini belum punya pohon skill).'));
+          lockedAll.forEach((e) => {
+            const row = mk('div', 'party-meta');
+            row.append(mk('span', 'skill-chip locked', `${e[1]} · Lv ${e[0]}`), ` ${e[0] === nx[0] ? '⏭ terbuka berikutnya. ' : ''}${e[2]}`);
+            b.appendChild(row);
+          });
+        },
+        buttons: [{ label: 'Tutup', onClick: (c) => c() }]
+      });
+    }
+
+    function renderNotes() {
+      const box = $('noteList'); box.innerHTML = '';
+      if (!gameState.notes.length) return box.appendChild(mk('div', 'party-meta', 'Belum ada catatan.'));
+      gameState.notes.forEach((txt, i) => {
+        const r = mk('div', 'note-row'), d = mk('button', 'btn-small btn-delete', '✕');
+        d.type = 'button'; d.onclick = () => { gameState.notes.splice(i, 1); persist(); renderNotes(); };
+        r.append(mk('span', '', txt), d); box.appendChild(r);
+      });
+    }
+
+    /* ===== PASANG SEMUA TOMBOL ===== */
+    function bindUI() {
+      const sb = $('sidebar'), ov = $('sidebarOverlay');
+      const openSb = () => { sb.classList.add('open'); ov.classList.add('active'); };
+      const closeSb = () => { sb.classList.remove('open'); ov.classList.remove('active'); };
+      on('btnOpenSidebar', 'click', openSb); on('btnCloseSidebar', 'click', closeSb); on('sidebarOverlay', 'click', closeSb);
+      document.querySelectorAll('.nav-item').forEach((n) => n.addEventListener('click', () => switchTab(n.dataset.target, n.dataset.title)));
+      on('activeApiBadge', 'click', () => switchTab('api', 'Pengaturan API'));
+      document.querySelectorAll('.mode-btn[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+      const closePlus = () => { $('plusMenu').classList.remove('open'); $('btnPlus').classList.remove('active'); };
+      const plus = (id, fn) => on(id, 'click', () => { closePlus(); fn(); });
+      on('btnPlus', 'click', (e) => { e.stopPropagation(); const o = $('plusMenu').classList.toggle('open'); $('btnPlus').classList.toggle('active', o); });
+      document.addEventListener('click', (e) => { if (!e.target.closest('#plusMenu')) closePlus(); });
+      plus('btnMenuAttachGold', attachGold);
+      plus('btnMenuAttachItem', attachItem);
+      plus('btnMenuSkills', openSkills);
+      plus('btnMenuPlot', makePlot);
+      plus('btnMenuInv', () => switchTab('karakter', 'Karakter'));
+      plus('btnMenuClearChat', () => confirmModal('Bersihkan chat?', 'Riwayat chat dihapus. Karakter dan progres tetap aman.', clearChat));
+      plus('btnMenuResetWorld', () => confirmModal('Reset dunia & progres?', 'Karakter, tas, party, dan chat kembali ke awal. API Key tidak ikut terhapus.', resetWorld));
+
+      on('editBannerCancel', 'click', cancelEditingMode);
+      on('btnQuickUndo', 'click', undoLast);
+      on('btnSend', 'click', () => sendTurn());
+      const inp = $('chatInput');
+      inp.addEventListener('input', autoGrow);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); sendTurn(); }
+      });
+
+      on('btnQuickHeal', 'click', () => {
+        gameState.hp = gameState.maxHp;
+        pushUI({ t: 'stat', text: '⛺ Kamu beristirahat. HP pulih penuh.' });
+        addLog('STATE', 'Istirahat', `HP dipulihkan ke ${gameState.maxHp}.`);
+        persist(); refreshAll();
+      });
+      on('btnEditManualChar', 'click', openCharModal);
+      on('btnAiCharEditor', 'click', aiCharEditor);
+      on('toggleCompanionAuto', 'change', (e) => { settings.companionAuto = e.target.checked; saveSettings(); });
+      on('toggleCompanionInTalk', 'change', (e) => { settings.companionInTalk = e.target.checked; saveSettings(); });
+      on('toggleBorrowDmApi', 'change', (e) => { settings.allowBorrowDmApi = e.target.checked; saveSettings(); });
+      on('btnRecruitCompanion', 'click', recruit);
+      const addItem = () => {
+        const i = $('newItemInput'), v = i.value.trim().slice(0, 40);
+        if (!v) return;
+        gameState.inventory.push(v); i.value = ''; persist(); renderCharacterSheet();
+      };
+      on('btnAddItemManual', 'click', addItem);
+      on('newItemInput', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(); } });
+      on('btnStorytellerChar', 'click', makePlot);
+      on('dmLenSel', 'change', (e) => { settings.dmLen = e.target.value; saveSettings(); });
+      on('xpRateSel', 'change', (e) => { settings.xpRate = +e.target.value; saveSettings(); });
+      on('dmNoteInput', 'input', (e) => { settings.dmNote = e.target.value.slice(0, 300); saveSettings(); });
+      const addNote = () => { const i = $('newNoteInput'), v = i.value.trim().slice(0, 120); if (!v) return; gameState.notes.push(v); i.value = ''; persist(); renderNotes(); };
+      on('btnAddNote', 'click', addNote);
+      on('newNoteInput', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addNote(); } });
+      on('btnRegenGear', 'click', () => confirmModal('Isi ulang tas?', `Isi tas diganti dengan perlengkapan yang cocok untuk kelas ${gameState.class}.`, async () => {
+        const b = $('btnRegenGear'); b.disabled = true; b.textContent = '⏳ Menyusun perlengkapan...';
+        await genGear(); addLog('STATE', 'Inventori', `Tas diisi ulang untuk kelas ${gameState.class}.`);
+        persist(); renderCharacterSheet(); b.disabled = false; b.textContent = '🎒 Isi ulang tas sesuai kelas';
+      }));
+      on('btnExportSave', 'click', exportSave);
+      on('btnImportSave', 'click', importSave);
+
+      on('logFilter', 'change', renderErrorLogs);
+      on('btnCopyLogs', 'click', async (e) => {
+        const b = e.currentTarget;
+        const t = systemLogs.map((l) => `[${l.time}] ${l.level} ${l.source}: ${l.raw}${l.translated ? ' — ' + l.translated : ''}`).join('\n') || '(log kosong)';
+        b.textContent = (await copyText(t)) ? '✓ Tersalin' : '✗ Gagal';
+        setTimeout(() => { b.textContent = '📋 Salin'; }, 1500);
+      });
+      on('btnClearLogs', 'click', () => { systemLogs = []; saveLogs(); renderErrorLogs(); });
+
+      on('apiProvider', 'change', fillModelOptions);
+      on('apiModel', 'change', () => { $('apiCustomModelWrap').style.display = $('apiModel').value === '__custom__' ? 'flex' : 'none'; });
+      on('btnToggleKey', 'click', () => {
+        const k = $('apiKeyInput'), hide = k.type === 'password';
+        k.type = hide ? 'text' : 'password'; $('btnToggleKey').textContent = hide ? 'Sembunyi' : 'Lihat';
+      });
+      on('btnAddApi', 'click', addApi);
+      on('btnTestNewApi', 'click', testNewApi);
+      on('btnResetLimits', 'click', () => { apiList.forEach((a) => { a.status = 'active'; a.lastError = ''; }); saveApiStore(); renderApiList(); });
+
+      on('btnModalClose', 'click', closeModal);
+      on('appModal', 'click', (e) => { if (e.target === $('appModal')) closeModal(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    }
+
+    window.addEventListener('error', (e) => addLog('ERROR', 'Script', e.message));
+    window.addEventListener('unhandledrejection', (e) => addLog('ERROR', 'Script', String((e.reason && e.reason.message) || e.reason)));
+
+    function init() {
+      loadAllData(); sanitize(); bindUI(); setMode('aksi'); fillModelOptions();
+      renderChat(); renderCharacterSheet(); renderErrorLogs(); renderApiList(); renderAttachments(); updateEditBanner(); updateUndo();
+    }
+    init();
+  </script>
+</body>
+</html>
